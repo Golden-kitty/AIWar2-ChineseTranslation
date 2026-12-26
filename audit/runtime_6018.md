@@ -48,3 +48,9 @@
 - 主菜单底部状态栏显示 `加载：10.9秒 帧率：319`，固定标签和动态数字同时保持可读，没有恢复成英文。
 - 本次运行的 `BepInEx/LogOutput.log` 未命中 `Harmony patch failed`、`Exception`、`Error`。追踪器只挂在状态栏 wrapper，避免全局文本 setter 带来的帧率损耗。
 - 这项验证覆盖的是新编译 DLL 直接部署到游戏目录的冷启动。安装器重装后的最终复核仍需以最终 EXE 内嵌 DLL 的哈希为准。
+
+## final21 安装器冷启动
+
+- final21 安装器实际写入 776 个文件，模组智能侦测命中清单 66/66，跳过 0 个文件。安装后游戏 DLL SHA-256 为 `C98595A678D8964818DCB4688546042D01102FAD6BC76C1929AC2EE0F8B26706`。
+- 最终窗口定向截图证据为 `C:\Users\Administrator\AppData\Local\Temp\status_final21_unrestricted.png`，SHA-256 `E23EB8A3AB8F1DDF5029ADEAC9CD38268C016CF62670FB32C8512B53F8ED32AC`。底部显示 `加载：11.3秒 帧率：360`，第二次采样显示 349，固定标签和动态数字保持中文。
+- 该截图是在 `PlayerData/graphicssettings.graphics` 的 `UseUnrestricteUIUpdateSpeeds="true"` 下采集。设为 `false` 的对照截图为 `status_final21_installed.png`，底部约 31–32 FPS，说明低值来自游戏设置而非 DLL 全局文本拦截。

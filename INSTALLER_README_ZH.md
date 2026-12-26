@@ -70,3 +70,8 @@ dist\installer\AIWar2_ChineseTranslation_Installer.exe --self-test $env:AIW2_GAM
 - WorldTMPFontPatch 现在只给这个 wrapper 的 ReferenceText 加轻量追踪器，固定标签使用 加载：{秒数}秒 帧率：{数字}，不再全局拦截 TMP/UI 文本 setter。
 - 当前工作树 DLL 冷启动定向截图 C:\\Users\\Administrator\\AppData\\Local\\Temp\\status_current_latest.png 显示 加载：10.9秒 帧率：319。本次运行日志没有 Harmony patch failed、Exception 或 Error。
 - 之前出现的约 144 FPS 还包含游戏设置页的帧率上限配置。当前未锁定运行的截图约为 319 FPS，性能证据必须和帧率设置一起解读。
+
+## 300 FPS 验证条件
+
+- 游戏设置中的 `UseUnrestricteUIUpdateSpeeds` 控制 UI 更新频率。它为 `false` 时，主菜单状态栏通常只显示约 30 FPS，即使 `FramerateType="0"` 仍是未锁帧。它为 `true` 时，final21 安装包冷启动截图显示 349–360 FPS。
+- 安装器不会强制覆盖 `PlayerData/graphicssettings.graphics`，因此会保留用户自己的帧率和 UI 更新频率选择。要复现本次 300+ FPS 验证，请在游戏设置中启用“不受限制的 UI 更新速度”，并确认帧率类型为“未锁定”。

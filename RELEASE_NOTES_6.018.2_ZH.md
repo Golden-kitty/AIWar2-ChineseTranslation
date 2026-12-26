@@ -35,3 +35,8 @@
 - `Campaigns are grouped quick starts...`、`Harder Quick Starts...` 等混合句在通用子串替换前先按整句处理，避免再次生成“战役 are grouped quick次开始”一类结果。
 - 状态栏只保留单个 wrapper 追踪器，移除了高频全局 TMP setter hook。冷启动截图达到约 319 FPS，日志没有 Harmony patch 失败或异常。
 - 新增 `tools/scan_ui_coverage.py`。当前静态扫描到 1361 个 XML、 0 个解析错误、 6567 条含拉丁字母的 `game_text text` 候选和 15154 条可见属性候选。这些是审计候选数，不等于已确认未翻译数量。
+
+## 性能验证边界
+
+- final21 安装器重装后，窗口定向截图在 `UseUnrestricteUIUpdateSpeeds=true` 下显示 349–360 FPS。将该游戏选项设为 `false` 会回到约 31–32 FPS，这是游戏自己的 UI 更新频率限制，不是汉化 DLL 的全局 hook 开销。
+- 安装器不改写 `PlayerData/graphicssettings.graphics`，避免替用户强制改变性能偏好。发布包的性能结论必须同时记录该设置值。
