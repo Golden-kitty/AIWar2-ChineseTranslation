@@ -4,6 +4,8 @@ DLLBin/*.dll
 # Build artifacts
 DLLSource/**/obj/
 DLLSource/**/bin/
+installer/obj/
+installer/bin/
 
 # BepInEx framework files (not source)
 BepInEx/core/*.xml

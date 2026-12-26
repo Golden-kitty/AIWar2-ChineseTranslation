@@ -235,7 +235,11 @@ def iter_attrs(text):
 # ---------------------------------------------------------------- 路径映射
 
 def game_root():
-    return os.path.dirname(PROJECT)
+    # The repository is normally placed directly inside the game directory.
+    # CI, release builders and users maintaining a separate checkout need to
+    # point at an external installation instead.  Keep the original default
+    # while allowing an explicit, reproducible source directory.
+    return os.environ.get('AIW2_GAME_ROOT') or os.path.dirname(PROJECT)
 
 
 def counterpart(rel, root):
