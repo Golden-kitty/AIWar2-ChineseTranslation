@@ -2,7 +2,7 @@
   "packageVersion": "6.018.2",
   "gameVersion": "6018",
   "sourceRepository": "https://github.com/246947196/AIWar2-ChineseTranslation",
-  "sourceCommit": "901738312aff1e354251652b7c9aa8598ef45965",
+  "sourceCommit": "992f96e221ad18a7762dbf912039214799d82f85",
   "generatedFrom": "local English AI War 2 installation",
   "modTranslationAllowlist": [
     "AIShieldGenerators",
@@ -5416,7 +5416,7 @@
     },
     {
       "path": "BepInEx/plugins/ChineseTranslation/WorldTMPFontPatch.dll",
-      "originalSha256": "a8a6f1868f12199892e0d40fdad0fb6bdd04e8e78af5eaf4715a1eb03259b4de",
+      "originalSha256": "f52e19b60ba01d6f75c21172861c70615a8e92cc5c3329e13297850094bd97a3",
       "patchedSha256": "f52e19b60ba01d6f75c21172861c70615a8e92cc5c3329e13297850094bd97a3",
       "size": 66560,
       "modId": ""
