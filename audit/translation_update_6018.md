@@ -18,9 +18,9 @@
 | GameData | 175 |
 | Expansions | 236 |
 | XMLMods | 332 |
-| XML 合计 | 744 |
+| XML 合计 | 746 |
 | 附加文件 | 31 |
-| Payload 合计 | 775 |
+| Payload 合计 | 777 |
 
 - 未命中文本：静态报告保留当前扫描未命中的英文
 - 因代码比较而保留英文：1,369 处
@@ -32,13 +32,13 @@
 
 ## 安装器验证
 
-- `Payload.zip`：775 个条目，其中 744 个 XML 和 31 个附加文件
+- `Payload.zip`：777 个条目，其中 746 个 XML 和 31 个附加文件
 - `AIWar2_ChineseTranslation_Installer.exe`：自包含 `win-x64` 单文件，版本 6.018.2
-- `--self-test`：目标版本 `6018`，清单包含 773 个文件，失败数为 0
-- 最终 EXE SHA-256 `B5A3C60740C5546B7397FE9921836C50000F1849CEE744FDE527157D3B9A34E3`
-- 最终 Payload SHA-256 `EE056F80B6518E104321CCB67B4B50A2DB8510672D6DC2BA13FE4C30B5E39911`
-- `PackageManifest.json` SHA-256 `80A7686658E2AFD8F1D49894D6F0EB8FD6A844CAB574C43881A8855651FF65D8`
-- Manifest source commit `61e5b7d3b02a14b689c1ac6afaba4dea4587e9cc`
+- `--self-test`：目标版本 `6018`，清单包含 777 个文件，失败数为 0
+- 最终 EXE SHA-256 `3E691C4EBAC9FC30CDA3BF75CD1B2144AE0DE34BE137449BBFF261BF766BBFFB`
+- 最终 Payload SHA-256 `4CDCFC55415163CA47AF8033ED9C5590C18077199EAE892FA37444E433DB8383`
+- `PackageManifest.json` SHA-256 `6ABD14218C2D05774602031AA496C9BAABE5658ACF5CEE25AF3D89AB522C9984`
+- Manifest source commit `22502e8ff13dd093073ef283b5e0d0fca4a42fed`
 
 ## 模组智能侦测
 

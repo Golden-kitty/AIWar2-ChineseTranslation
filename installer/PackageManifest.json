@@ -2,7 +2,7 @@
   "packageVersion": "6.018.2",
   "gameVersion": "6018",
   "sourceRepository": "https://github.com/246947196/AIWar2-ChineseTranslation",
-  "sourceCommit": "61e5b7d3b02a14b689c1ac6afaba4dea4587e9cc",
+  "sourceCommit": "22502e8ff13dd093073ef283b5e0d0fca4a42fed",
   "generatedFrom": "local English AI War 2 installation",
   "modTranslationAllowlist": [
     "AIShieldGenerators",
@@ -2252,14 +2252,21 @@
     },
     {
       "path": "GameData/Configuration/GameText/General.xml",
-      "originalSha256": "fb72820c5e7d921910d7145cb8afc846282e0aa48d404b2637d68ab3d4f4a575",
+      "originalSha256": "9859ab12318757a4552820e3ba8ed3e784706e953bf788427f2d831474a09a21",
       "patchedSha256": "9859ab12318757a4552820e3ba8ed3e784706e953bf788427f2d831474a09a21",
       "size": 48993,
       "modId": ""
     },
     {
+      "path": "GameData/Configuration/GameText/Interface.xml",
+      "originalSha256": "80dfdc868058b6c5ea153711c990178cef26841a19fe18a5f7dcbb96a38ccac5",
+      "patchedSha256": "e3c488180a6a358e34ddaf224134d81f4bc156e06a2f981432f688ddb56d34dc",
+      "size": 396470,
+      "modId": ""
+    },
+    {
       "path": "GameData/Configuration/GameText/UnitTooltips.xml",
-      "originalSha256": "acd95ef79e535de62f9ea656eaa10a97513fe435e1f61c12f3e3b9543a1d45af",
+      "originalSha256": "795bf3eaee8cd8b00450b46cfb6483fb5109c7db0d9962119a567985a799842b",
       "patchedSha256": "795bf3eaee8cd8b00450b46cfb6483fb5109c7db0d9962119a567985a799842b",
       "size": 93093,
       "modId": ""
@@ -2955,6 +2962,13 @@
       "originalSha256": "998a0e0924de1ae818630d2b7673db30489271156342d1800d3715acaddd6578",
       "patchedSha256": "998a0e0924de1ae818630d2b7673db30489271156342d1800d3715acaddd6578",
       "size": 1861,
+      "modId": ""
+    },
+    {
+      "path": "GameData/ReferenceTranslation/AIWar2Text.xml",
+      "originalSha256": "9a626b76816f01bd05c96b4aae5ba1050f9bff8f3304d05a9bada2be3775b37c",
+      "patchedSha256": "9a626b76816f01bd05c96b4aae5ba1050f9bff8f3304d05a9bada2be3775b37c",
+      "size": 3903696,
       "modId": ""
     },
     {
@@ -5388,7 +5402,7 @@
     },
     {
       "path": "BepInEx/config/BepInEx.cfg",
-      "originalSha256": "ebcfc06c3b9eeb2dc54d7d966c262afb82be5708b94264d8a6d32dceb9582015",
+      "originalSha256": "d65b0d6fdd9df283c6ea9971fcbca3f3debfd0fa0e10b7e9bebbc5acadcabc2d",
       "patchedSha256": "ebcfc06c3b9eeb2dc54d7d966c262afb82be5708b94264d8a6d32dceb9582015",
       "size": 4026,
       "modId": ""

@@ -5,7 +5,7 @@
 - 发布版本：`6.018.2`
 - 目标游戏版本：`6.018`（`6018_Translations`）
 - 覆盖范围：本体、The Spire Rises、Zenith Onslaught、The Neinzul Abyss、Forge Of Titans
-- Payload 文件：775 个，其中 XML 744 个、附加文件 31 个
+- Payload 文件：777 个，其中 XML 746 个、附加文件 31 个
 - XML 解析自检：0 失败
 - 安装器：`AIWar2_ChineseTranslation_Installer.exe`
 - 模组清单：`installer/ModTranslationAllowlist.json`，当前包含 66 个有译文文件的 `XMLMods` 模组
