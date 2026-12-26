@@ -69,7 +69,7 @@ dist\installer\AIWar2_ChineseTranslation_Installer.exe --self-test $env:AIW2_GAM
 - 底部状态栏由 ArcenUI wrapper 持续重写。低频扫描只能短暂替换文本，随后会被游戏写回英文，因此会出现标签闪回或中英混排。
 - WorldTMPFontPatch 现在只给这个 wrapper 的 ReferenceText 加轻量追踪器，固定标签使用 加载：{秒数}秒 帧率：{数字}，不再全局拦截 TMP/UI 文本 setter。
 - 当前工作树 DLL 冷启动定向截图 C:\\Users\\Administrator\\AppData\\Local\\Temp\\status_current_latest.png 显示 加载：10.9秒 帧率：319。本次运行日志没有 Harmony patch failed、Exception 或 Error。
-- 之前出现的约 144 FPS 还包含游戏设置页的帧率上限配置。当前未锁定运行的截图约为 319 FPS，性能证据必须和帧率设置一起解读。
+- 之前出现的约 144 FPS 还包含游戏设置页的帧率上限配置。当前未锁定运行在不受限制 UI 更新下的截图约为 349–360 FPS，性能证据必须和帧率设置一起解读。
 
 ## 300 FPS 验证条件
 

@@ -33,7 +33,7 @@
 
 - `Logged into Steam as <用户>`、`Last Updated`、`Load: 10.9s FPS: 319` 等动态文本现在分别显示为 `已登录 Steam：<用户>`、`最后更新`、`加载：10.9秒 帧率：319`。
 - `Campaigns are grouped quick starts...`、`Harder Quick Starts...` 等混合句在通用子串替换前先按整句处理，避免再次生成“战役 are grouped quick次开始”一类结果。
-- 状态栏只保留单个 wrapper 追踪器，移除了高频全局 TMP setter hook。冷启动截图达到约 319 FPS，日志没有 Harmony patch 失败或异常。
+- 状态栏只保留单个 wrapper 追踪器，移除了高频全局 TMP setter hook。初次直接部署截图达到约 319 FPS，final21 安装器重装并启用不受限制的 UI 更新后达到 349–360 FPS，日志没有 Harmony patch 失败或异常。
 - 新增 `tools/scan_ui_coverage.py`。当前静态扫描到 1361 个 XML、 0 个解析错误、 6567 条含拉丁字母的 `game_text text` 候选和 15154 条可见属性候选。这些是审计候选数，不等于已确认未翻译数量。
 
 ## 性能验证边界
