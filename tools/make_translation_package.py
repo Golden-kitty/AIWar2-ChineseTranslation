@@ -185,7 +185,7 @@ def build_xml(game_root: Path) -> None:
     subprocess.run(cmd, cwd=PROJECT, env=env, check=True)
 
 
-def postprocess_build() -> None:
+def postprocess_build(game_root: Path) -> None:
     """Apply deterministic cleanup for unresolved placeholder labels.
 
     A few Xodians entities use the literal ``???`` suffix in the source
@@ -206,6 +206,25 @@ def postprocess_build() -> None:
             updated = updated.replace(old, new)
         if updated != text:
             source.write_text(updated, encoding="utf-8", newline="")
+
+    # These two files contain literal placeholder labels but otherwise have no
+    # translation-table changes, so localize_xml.py does not emit them. Include
+    # patched copies explicitly to remove the visible ??? labels from the game.
+    for rel in (
+        "GameData/Configuration/GameText/General.xml",
+        "GameData/Configuration/GameText/UnitTooltips.xml",
+    ):
+        source = game_root / Path(rel)
+        target = BUILD / Path(rel)
+        if not source.is_file():
+            continue
+        text = source.read_text(encoding="utf-8", errors="replace")
+        updated = text
+        for old, new in replacements.items():
+            updated = updated.replace(old, new)
+        if updated != text:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(updated, encoding="utf-8", newline="")
 
 
 def make_package(game_root: Path, source_commit: str) -> dict:
@@ -285,7 +304,7 @@ def main() -> int:
         raise SystemExit(f"不是 AI War 2 安装目录：{game_root}")
     if not args.skip_build:
         build_xml(game_root)
-    postprocess_build()
+    postprocess_build(game_root)
     make_package(game_root, args.source_commit)
     return 0
 
