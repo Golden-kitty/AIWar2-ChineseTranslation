@@ -2,7 +2,7 @@
   "packageVersion": "6.018.2",
   "gameVersion": "6018",
   "sourceRepository": "https://github.com/246947196/AIWar2-ChineseTranslation",
-  "sourceCommit": "working-tree-status-fix",
+  "sourceCommit": "32a3f77781d44e26562b94a24f8e96bd32933361",
   "generatedFrom": "local English AI War 2 installation",
   "modTranslationAllowlist": [
     "AIShieldGenerators",
