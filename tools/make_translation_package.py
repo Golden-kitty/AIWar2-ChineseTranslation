@@ -212,6 +212,7 @@ def postprocess_build(game_root: Path) -> None:
     # patched copies explicitly to remove the visible ??? labels from the game.
     for rel in (
         "GameData/Configuration/GameText/General.xml",
+        "GameData/Configuration/GameText/Interface.xml",
         "GameData/Configuration/GameText/UnitTooltips.xml",
     ):
         source = game_root / Path(rel)
