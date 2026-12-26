@@ -2,7 +2,7 @@
   "packageVersion": "6.018.2",
   "gameVersion": "6018",
   "sourceRepository": "https://github.com/246947196/AIWar2-ChineseTranslation",
-  "sourceCommit": "992f96e221ad18a7762dbf912039214799d82f85",
+  "sourceCommit": "61e5b7d3b02a14b689c1ac6afaba4dea4587e9cc",
   "generatedFrom": "local English AI War 2 installation",
   "modTranslationAllowlist": [
     "AIShieldGenerators",
@@ -2248,6 +2248,20 @@
       "originalSha256": "e39f70cfc5ef40f63682f6ea2ea2488a28347e9e390527dcc4cba1d059e7a986",
       "patchedSha256": "e39f70cfc5ef40f63682f6ea2ea2488a28347e9e390527dcc4cba1d059e7a986",
       "size": 1194,
+      "modId": ""
+    },
+    {
+      "path": "GameData/Configuration/GameText/General.xml",
+      "originalSha256": "fb72820c5e7d921910d7145cb8afc846282e0aa48d404b2637d68ab3d4f4a575",
+      "patchedSha256": "9859ab12318757a4552820e3ba8ed3e784706e953bf788427f2d831474a09a21",
+      "size": 48993,
+      "modId": ""
+    },
+    {
+      "path": "GameData/Configuration/GameText/UnitTooltips.xml",
+      "originalSha256": "acd95ef79e535de62f9ea656eaa10a97513fe435e1f61c12f3e3b9543a1d45af",
+      "patchedSha256": "795bf3eaee8cd8b00450b46cfb6483fb5109c7db0d9962119a567985a799842b",
+      "size": 93093,
       "modId": ""
     },
     {
@@ -5374,7 +5388,7 @@
     },
     {
       "path": "BepInEx/config/BepInEx.cfg",
-      "originalSha256": "d65b0d6fdd9df283c6ea9971fcbca3f3debfd0fa0e10b7e9bebbc5acadcabc2d",
+      "originalSha256": "ebcfc06c3b9eeb2dc54d7d966c262afb82be5708b94264d8a6d32dceb9582015",
       "patchedSha256": "ebcfc06c3b9eeb2dc54d7d966c262afb82be5708b94264d8a6d32dceb9582015",
       "size": 4026,
       "modId": ""

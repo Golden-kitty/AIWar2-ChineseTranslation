@@ -4,7 +4,7 @@
 
 - 实际游戏目录：`D:/GamePlatform/Steam/steamapps/common/AI War 2`
 - 修正版安装包：`6.018.2`
-- 实际写入：773 个文件，其中 743 个 XML 和 30 个附加文件
+- 实际写入：775 个文件，其中 744 个 XML 和 31 个附加文件
 - 安装记录：`AIW2_ChineseTranslation.install.json`
 - 备份目录：`AIW2_ChineseTranslation_Backup/20261226_172834`
 - 写入后 739/739 个目标文件匹配修补后 SHA-256
