@@ -2,12 +2,13 @@
 
 ## 当前构建
 
+- 发布版本：`6.018.2`
 - 目标游戏版本：`6.018`（`6018_Translations`）
 - 覆盖范围：本体、The Spire Rises、Zenith Onslaught、The Neinzul Abyss、Forge Of Titans
-- XML 文件：739 个
-- 文本替换：27,994 处
+- Payload 文件：773 个，其中 XML 743 个、附加文件 30 个
 - XML 解析自检：0 失败
 - 安装器：`AIWar2_ChineseTranslation_Installer.exe`
+- 模组清单：`installer/ModTranslationAllowlist.json`，当前包含 66 个有译文文件的 `XMLMods` 模组
 
 本构建读取当前英文游戏目录，再只替换玩家可见文本。游戏数值、实体标识、选项逻辑值和新版本字段来自当前安装，不从旧版本复制。
 
@@ -20,6 +21,8 @@
 
 安装器会为每个被替换文件生成备份，并把安装记录写入游戏目录的 `AIW2_ChineseTranslation.install.json`。游戏目录中的文件如果已经被用户或其他工具修改，安装器会跳过该文件并写入日志，不会覆盖它。
 
+安装时会启用模组智能侦测。安装器只对游戏目录下已经存在、且命中 `ModTranslationAllowlist.json` 的 `XMLMods/<模组目录>` 写入对应汉化文件。清单外的模组不会被修改，未安装的清单模组会被跳过。安装器也会扫描 Steam 的 `steamapps/workshop/content/573410` 目录并在日志中显示数量，便于诊断订阅状态；当前发布包不会把未确认映射关系的 Workshop 数字目录直接当作 `XMLMods` 目录覆盖。
+
 ## 卸载
 
 运行同一个 EXE，选择相同的游戏目录，点击“卸载并恢复备份”。当前文件已经被再次修改时，安装器会保留该文件并报告跳过原因。
@@ -27,6 +30,8 @@
 ## 更新游戏后
 
 Steam 更新游戏或执行文件验证后，重新运行最新安装器。安装器只接受清单中记录的游戏版本，并通过原始 SHA-256 检查防止把旧版翻译写入新文件。
+
+`v6.018.1` 已被 `v6.018.2` 取代。旧版本曾写入 6.018 不支持的 `arbitrary_options_display` XML 属性，可能在启动时产生 `Unrequested attribute` 报错。6.018.2 已移除该属性，并保留游戏原有的选项逻辑值。
 
 ## 构建
 
@@ -54,4 +59,7 @@ dist\installer\AIWar2_ChineseTranslation_Installer.exe --self-test $env:AIW2_GAM
 
 - 仍有一部分文本位于 DLL 或 Unity AssetBundle 中，本构建没有把与 6.018 不匹配的旧版 DLL 强行打入安装器。
 - `localize_xml.py` 的缺口报告会列出当前版本新增或尚未进入译文记忆的文本。它们保留英文，游戏仍可正常运行。
-- 未在当前会话中启动游戏完成 UI、运行时和人工验收。安装器的版本检查、清单哈希和 XML 解析已完成静态验证。
+- 当前审计已实际启动游戏并检查主菜单、Personal Settings、DLC 状态和 Campaign 页面。已检查页面没有复现数字互相覆盖，但尚未覆盖真实战斗地图 HUD。
+- 运行时已覆盖主菜单、设置、战役、DLC 说明和场景详情中的主要硬编码面板文本。静态未命中报告仍会列出未进入当前运行场景的文本，需要继续定位 DLL、AssetBundle 或新的 XML 入口。
+- `audit/terminology_glossary_6018.md` 记录了 DLC 之间的术语漂移。当前高优先级统一建议为 `Spire=尖塔`、`Fallen Spire=堕落尖塔`、`Zenith=天顶`、`Neinzul=奈因祖尔`、`Forge=熔炉`、`Scourge=天灾`、`Science=科研点数`、`Hacking Points=入侵点数`。报告区分了已确认的译文变体和需要人工审校的长句，不会把静态候选误报成已修复。
+- 当前机器没有 `appworkshop_573410.acf`，Workshop 内容目录数量为 0。因此本次实际安装验证的是 66/66 个已存在且命中清单的 `XMLMods` 模组，不能据此声称已经覆盖某个未下载的 Steam 订阅模组。

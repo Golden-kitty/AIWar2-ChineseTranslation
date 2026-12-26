@@ -16,6 +16,7 @@ internal sealed class PackageManifest
     public string gameVersion { get; set; } = "";
     public string sourceRepository { get; set; } = "";
     public string sourceCommit { get; set; } = "";
+    public List<string> modTranslationAllowlist { get; set; } = new();
     public List<PackageFile> files { get; set; } = new();
 }
 
@@ -25,6 +26,7 @@ internal sealed class PackageFile
     public string originalSha256 { get; set; } = "";
     public string patchedSha256 { get; set; } = "";
     public long size { get; set; }
+    public string modId { get; set; } = "";
 }
 
 internal sealed class InstallRecord
@@ -64,14 +66,31 @@ internal static class Program
             var matches = Regex.Matches(versionText, @"major_version=""(\d+)""[^>]*minor_version=""(\d+)""", RegexOptions.IgnoreCase);
             var version = matches.Count == 0 ? "" : matches[^1].Groups[1].Value + matches[^1].Groups[2].Value.PadLeft(3, '0');
             if (!string.Equals(version, manifest.gameVersion, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException($"version {version} != {manifest.gameVersion}");
+            var original = 0;
+            var patched = 0;
+            var optionalModified = 0;
             var bad = 0;
             foreach (var file in manifest.files)
             {
                 var path = Path.Combine(root, file.path.Replace('/', Path.DirectorySeparatorChar));
-                if (!File.Exists(path) || HashFile(path) != file.originalSha256) bad++;
+                if (!File.Exists(path))
+                {
+                    // Optional bootstrap/plugin files are expected to be absent
+                    // before the first installation. XML files always carry an
+                    // original hash and remain mandatory for the version check.
+                    if (!string.IsNullOrEmpty(file.originalSha256)) bad++;
+                }
+                else
+                {
+                    var hash = HashFile(path);
+                    if (hash == file.originalSha256) original++;
+                    else if (hash == file.patchedSha256) patched++;
+                    else if (string.IsNullOrEmpty(file.originalSha256)) optionalModified++;
+                    else bad++;
+                }
                 if (zip.GetEntry("payload/" + file.path) is null) bad++;
             }
-            Console.WriteLine($"SELF_TEST files={manifest.files.Count} failures={bad} version={version}");
+            Console.WriteLine($"SELF_TEST files={manifest.files.Count} original={original} patched={patched} optionalModified={optionalModified} failures={bad} version={version}");
             return bad == 0;
         }
         catch (Exception ex)
@@ -87,6 +106,7 @@ internal static class Program
         using var stream = File.OpenRead(path);
         return Convert.ToHexString(sha.ComputeHash(stream)).ToLowerInvariant();
     }
+
 }
 
 internal sealed class InstallerForm : Form
@@ -194,6 +214,17 @@ internal sealed class InstallerForm : Form
         return roots;
     }
 
+    private static List<string> WorkshopRoots()
+    {
+        var roots = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var steam in SteamRoots())
+        {
+            var workshop = Path.Combine(steam, "steamapps", "workshop", "content", "573410");
+            if (Directory.Exists(workshop)) roots.Add(workshop);
+        }
+        return roots.ToList();
+    }
+
     private void DetectGame()
     {
         foreach (var candidate in Candidates())
@@ -295,11 +326,30 @@ internal sealed class InstallerForm : Form
         using (package)
         {
             if (!CheckGame(root, manifest)) return;
+            // BepInEx's AssemblyRedirector enumerates this directory during
+            // preloading even when no compatible core DLL is shipped.
+            // Creating it keeps the optional UI plugins usable on a clean game.
+            Directory.CreateDirectory(Path.Combine(root, "PatchedAssemblies"));
+            var installedModIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var modId in manifest.modTranslationAllowlist)
+            {
+                if (Directory.Exists(Path.Combine(root, "XMLMods", modId))) installedModIds.Add(modId);
+            }
+            var workshopRoots = WorkshopRoots();
+            var workshopFolderCount = workshopRoots.Sum(path => Directory.EnumerateDirectories(path).Count());
+            WriteLog($"模组智能侦测：命中清单 {installedModIds.Count}/{manifest.modTranslationAllowlist.Count} 个 XMLMods 模组，Steam Workshop 内容目录 {workshopFolderCount} 个。仅同步已安装且命中清单的模组。");
             var backup = Path.Combine(root, "AIW2_ChineseTranslation_Backup", DateTime.Now.ToString("yyyyMMdd_HHmmss"));
             var installed = new List<PackageFile>();
             var skipped = 0;
+            var skippedMods = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var file in manifest.files)
             {
+                if (!string.IsNullOrEmpty(file.modId) && !installedModIds.Contains(file.modId))
+                {
+                    skipped++;
+                    skippedMods.Add(file.modId);
+                    continue;
+                }
                 var target = Path.Combine(root, file.path.Replace('/', Path.DirectorySeparatorChar));
                 var current = File.Exists(target) ? HashFile(target) : "";
                 if (current == file.patchedSha256) { installed.Add(file); continue; }
@@ -327,6 +377,7 @@ internal sealed class InstallerForm : Form
             var record = new InstallRecord { packageVersion = manifest.packageVersion, gameRoot = root, backupDirectory = backup, files = installed };
             File.WriteAllText(Path.Combine(root, "AIW2_ChineseTranslation.install.json"), JsonSerializer.Serialize(record, new JsonSerializerOptions { WriteIndented = true }), Encoding.UTF8);
             WriteLog($"安装完成：写入 {installed.Count} 个文件，跳过 {skipped} 个文件。");
+            if (skippedMods.Count > 0) WriteLog($"未安装或未命中清单的模组已跳过：{string.Join(", ", skippedMods.OrderBy(x => x))}");
             WriteLog("请重启游戏。Steam 更新或验证文件后，需要重新运行本安装器。");
             MessageBox.Show(this, $"汉化安装完成。\n写入 {installed.Count} 个文件，跳过 {skipped} 个文件。\n\n请重启 AI War 2。", "安装完成", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }

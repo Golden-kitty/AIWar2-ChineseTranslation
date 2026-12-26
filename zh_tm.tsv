@@ -5035,7 +5035,7 @@ Dark Wraith	黑暗幽灵	entity:display_name
 Dark Wraith	黑暗幽灵	entity:display_name_for_sidebar
 Dark Yellow	暗黄	teamcolor:display_name
 Dark Zenith	黑暗天顶	faction:display_name
-Dark Zenith	黑暗天顶	player_type:short_name
+Dark Zenith	黑暗天顶星	player_type:short_name
 Dark Zenith	黑暗天顶势力	thematic_group_type:display_name
 Dark Zenith Alkahest (White) Terminus	黑暗天顶阿尔卡赫斯特（白色）终端	entity:display_name
 Dark Zenith BEAC	黑暗天顶信标	entity:display_name_for_sidebar
@@ -18180,7 +18180,7 @@ Wyvern	双足飞龙	entity:display_name
 Wyvern	双足飞龙	entity:display_name_for_sidebar
 Wyvern V.	飞龙仓	entity:display_name_for_sidebar
 X	X 形布局	map_type:display_name
-XOD ???	克赛迪安 ???	entity:display_name_for_sidebar
+XOD ???	克赛迪安未知建筑	entity:display_name_for_sidebar
 XOD Battery	克赛迪安炮台	entity:display_name_for_sidebar
 XOD Berth	克赛迪安泊位	entity:display_name_for_sidebar
 XOD Collector	克赛迪安收集器	entity:display_name_for_sidebar
@@ -18197,7 +18197,7 @@ Xenon Fuel Station multiplier	氙气燃料站乘数	galaxy_setting:display_name
 Xenophon	色诺芬	item:display_name
 Xenophon and his men just want to get home again after each job, and as such will warp out after their first battle. They use a mix of Porcupines and MLRS Corvettes.	色诺芬和他的部下每次任务结束后只想回家，因此他们会在第一场战斗后跃迁离开。他们使用豪猪舰和多管火箭发射护卫舰。	item:description
 Xodian	克赛迪安	thematic_group_type:display_name
-Xodian ???	克赛迪安 ???	entity:display_name
+Xodian ???	克赛迪安未知建筑	entity:display_name
 Xodian AI Core	克赛迪安 AI 核心	entity:display_name
 Xodian AI Core	克赛迪安 AI 核心	entity:display_name_for_sidebar
 Xodian Battery	克赛迪安炮台	entity:display_name
@@ -19888,3 +19888,24 @@ Dread Concord	恐惧协约	manual:6015gap
 Dread Empires	恐惧帝国	manual:6015gap
 At the beginning of the game, metal will be a big constraint for you. Start by upgrading economy technology, and building an additional metal generator. Try building a Minor Neinzul Stronghold on a nearby system for more metal generators, then use a planetary drill on a high-orichalcum planet. Defend these planets with your moon.	游戏初期，金属会成为你的主要瓶颈。先升级经济科技，并额外建造一座金属发电机。试着在附近星系建造一座小型奈因祖尔要塞以获得更多金属发电机，然后在富含奥利哈钢的星球上使用行星钻机。用你的卫星防守这些星球。	manual:6015gap
 {FactionColor}Dyson Sidekick</color>: Getting Started	{FactionColor}戴森伙伴</color>：新手入门	manual:6015gap
+Apkallu Sidekick	阿帕卡鲁伙伴	player_type:display_name
+Apkallu	阿帕卡鲁	player_type:short_name
+Apkallu-Infused Empire	阿帕卡鲁浸染帝国	player_type:display_name
+Apkallu Empire	阿帕卡鲁帝国	player_type:display_name
+Dyson Sidekick	戴森球伙伴	player_type:display_name
+Dy森帝国	戴森帝国	player_type:display_name
+Human Ark Sidekick	人类方舟伙伴	player_type:display_name
+Ark Sidekick	方舟伙伴	player_type:short_name
+Spire Sidekick	尖塔伙伴	player_type:display_name
+Scourge-Infused Empire	灾祸浸染帝国	player_type:display_name
+Scourge Empire	灾祸帝国	player_type:short_name
+Armada Empire	舰队帝国	player_type:display_name
+Armada	舰队	player_type:short_name
+Dark Zenith Empire (Exp)	黑暗天顶星帝国（扩展）	player_type:display_name
+Dark Zenith Sidekick (Exp)	黑暗天顶星伙伴（扩展）	player_type:display_name
+Dark Zenith	黑暗天顶星	player_type:short_name
+
+??? Type	未知类型	game_text:text
+??? MODE	未知模式	game_text:text
+??? we had key {0}	未知键 {0}	game_text:text
+PerPlanetAIPTracking	未知日期	game_version:release_date_text

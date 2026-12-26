@@ -1,5 +1,8 @@
 # Compiled DLLs
 DLLBin/*.dll
+DLLSource/WorldTMPFontPatch/*.debug.dll
+DLLSource/WorldTMPFontPatch/*.final.dll
+DLLSource/WorldTMPFontPatch/*.new.dll
 
 # Build artifacts
 DLLSource/**/obj/
@@ -35,6 +38,7 @@ Expansions_BACKUP_corrupted/
 
 # 生成物：python tools/localize_xml.py build 的产出（每次按当前游戏版本现生成）
 build_output/
+build_output_6018/
 translation_gaps.tsv
 
 # 构建符号

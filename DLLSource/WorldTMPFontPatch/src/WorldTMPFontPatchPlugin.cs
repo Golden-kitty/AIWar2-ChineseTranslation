@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using Arcen.Universal;
 using BepInEx;
@@ -30,7 +31,6 @@ public class WorldTMPFontPatchPlugin : BaseUnityPlugin
         LogPath = Path.Combine(Paths.BepInExRootPath, "ChatLogRestore.txt");
         try { File.WriteAllText(LogPath, $"[{DateTime.Now:HH:mm:ss}] Plugin Awake\n"); }
         catch { }
-
         PatchCharMapping.Ensure();
         Harmony.CreateAndPatchAll(typeof(WorldTMPFontPatchPlugin));
         TextCapture.Init();
@@ -45,6 +45,8 @@ public class WorldTMPFontPatchPlugin : BaseUnityPlugin
 
     private float _nextCaptureFlush;
     private float _nextDamageModifierTry;
+    private float _nextRuntimeUiScan;
+    private float _nextArcenUiScan;
     private int _damageModifierTries;
     private bool _damageModifierReady;
 
@@ -55,6 +57,52 @@ public class WorldTMPFontPatchPlugin : BaseUnityPlugin
         {
             _nextCaptureFlush = Time.unscaledTime + 15f;
             TextCapture.Flush();
+        }
+
+        // Some Arcen panels assign serialized TMP text after OnEnable and bypass
+        // the normal setters. Scan live UI once per second to translate those labels.
+        if (Time.unscaledTime >= _nextRuntimeUiScan)
+        {
+            _nextRuntimeUiScan = Time.unscaledTime + 1f;
+            try
+            {
+                foreach (TMP_Text text in Resources.FindObjectsOfTypeAll<TMP_Text>())
+                    TranslateCurrentTMPText(text);
+                foreach (UnityEngine.UI.Text text in Resources.FindObjectsOfTypeAll<UnityEngine.UI.Text>())
+                {
+                    string value = text.text;
+                    TranslateRuntimeUiText(ref value);
+                    if (!string.Equals(text.text, value, StringComparison.Ordinal)) text.text = value;
+                }
+            }
+            catch { }
+        }
+
+        if (Time.unscaledTime >= _nextArcenUiScan)
+        {
+            _nextArcenUiScan = Time.unscaledTime + 1f;
+            try
+            {
+                FieldInfo buttonText = AccessTools.Field(typeof(ArcenUI_Button), "Text");
+                foreach (ArcenUI_Button button in Resources.FindObjectsOfTypeAll<ArcenUI_Button>())
+                {
+                    if (button == null || buttonText == null) continue;
+                    TranslateCurrentTMPText(button.ReferenceText);
+                    var wrapper = buttonText.GetValue(button) as ArcenUIWrapperedTMProText;
+                    if (wrapper == null) continue;
+                    TranslateArcenWrapperInstance(wrapper);
+                }
+                FieldInfo textText = AccessTools.Field(typeof(ArcenUI_Text), "Text");
+                foreach (ArcenUI_Text text in Resources.FindObjectsOfTypeAll<ArcenUI_Text>())
+                {
+                    if (text == null || textText == null) continue;
+                    TranslateCurrentTMPText(text.ReferenceText);
+                    var wrapper = textText.GetValue(text) as ArcenUIWrapperedTMProText;
+                    if (wrapper == null) continue;
+                    TranslateArcenWrapperInstance(wrapper);
+                }
+            }
+            catch { }
         }
 
         // AIWarExternalCode 由游戏稍后加载，等它出现后再挂伤害修正转写
@@ -209,6 +257,7 @@ public class WorldTMPFontPatchPlugin : BaseUnityPlugin
                 hasDiff = true;
             }
         }
+
         return hasDiff;
     }
 
@@ -220,8 +269,430 @@ public class WorldTMPFontPatchPlugin : BaseUnityPlugin
 
     // ========== Rich text stripping ==========
     private static readonly Regex StripRichTextRegex = new Regex(
-        @"</?(?:link|u|s|mark|size|voffset|cspace|mspace|sub|sup)[^>]*>",
+          @"</?(?:color|link|u|s|mark|size|voffset|cspace|mspace|sub|sup)[^>]*>",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    // 运行时创建的 TMP 面板标题不会经过 ReferenceTranslation。仅替换完整匹配的
+    // 固定 UI 文本，避免改动玩家名称、战役名称和模组自定义内容。
+        private static readonly System.Collections.Generic.Dictionary<string, string> RuntimeUiTranslations = new System.Collections.Generic.Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["Tutorials"] = "教程",
+        ["UnitEncyclopedia"] = "单位百科",
+        ["HowToPlay"] = "玩法指南",
+        ["Next_4"] = "下一步",
+        ["QuickStartANewCampaignForSingle"] = "快速开始新战役：单人",
+        ["QuickStartANewCampaignForMultiplayer"] = "快速开始新战役：多人",
+        ["Categories"] = "分类",
+        ["EditSetup"] = "编辑设置",
+        ["StartGame"] = "开始游戏",
+        ["Unit Encyclopedia"] = "单位百科",
+        ["Encyclopedia"] = "百科",
+        ["How To Play"] = "玩法指南",
+        ["Mods"] = "模组",
+        ["Search"] = "搜索",
+        ["Search settings..."] = "搜索设置……",
+        ["Meet the Neighbors"] = "会见邻居",
+        ["The Least of our Problems"] = "我们最不需要担心的问题",
+        ["The Gathering Storm"] = "风暴将至",
+        ["The Grand Alliance"] = "大联盟",
+        ["Beachhead"] = "滩头阵地",
+        ["Rival Claims"] = "争夺地盘",
+        ["Dominion"] = "霸权",
+        ["Dark Zenith"] = "黑暗天顶星",
+        ["Ark Empire"] = "方舟帝国",
+        ["Armada Empire"] = "舰队帝国",
+        ["Armada"] = "舰队",
+        ["The AI in this region of the galaxy is getting strange. You've seen some really advanced Malware ships as part of the AI fleets. The AI has also begun fighting itself; even some Spire forces have joined in the battle, each supporting a different AI army. Four scenarios, numbered in suggested order but each playable on its own: three as the Human Empire facing the new Malware menace, and a finale as the Apkallu Infused Empire facing an epic battle."] = "这个星系区域的 AI 变得诡异。你已经在 AI 舰队中见过一些非常先进的 Malware 舰船。AI 也开始自相残杀，甚至一些尖塔部队加入了战斗，分别支援不同的 AI 军队。四个场景按建议顺序编号，但每个都可独立游玩：前三个以人类帝国对抗新出现的 Malware 威胁，最后一个则由阿帕卡鲁浸染帝国面对一场史诗般的战斗。",
+        ["From the Deep"] = "来自深渊",
+        ["Heart of the 舰队"] = "舰队之心",
+        ["Facing the Crusade"] = "面对十字军",
+        ["The Abyss Gazes Back"] = "深渊回望",
+        ["Dyson"] = "戴森",
+        ["Necro Empire"] = "死灵法师帝国",
+        ["Something ancient stirs in the depths of the galaxy, and two very different empires answer the call. Three scenarios, each playable from the side of the Necromancer Empire (opposed by Templar, Elderlings, and a weak Renegade Spire ally) or the Dyson Empire (fighting the Reapers, a Necromancer-flavored incursion). Will you gaze into the abyss, or become it?"] = "银河系深处有某种远古存在正在苏醒，两个截然不同的帝国响应了召唤。三个场景都可选择死灵法师帝国一方（对手是圣殿骑士、长者和一个弱小的叛变尖塔盟友）或戴森帝国一方（对抗一次带有死灵法师特色的收割者入侵）。你会凝视深渊，还是成为深渊？",
+        ["Something ancient stirs in the depths of the galaxy, and two very different empires answer the call. Three scenarios, each playable from the side of the Necromancer Empire (opposed by Templar, Elderlings, and a weak Renegade Spire ally) or the 戴森 Empire (fighting the Reapers, a Necromancer-flavored incursion). Will you gaze into the abyss, or become it?"] = "银河系深处有某种远古存在正在苏醒，两个截然不同的帝国响应了召唤。三个场景都可选择死灵法师帝国一方（对手是圣殿骑士、长者和一个弱小的叛变尖塔盟友）或戴森帝国一方（对抗一次带有死灵法师特色的收割者入侵）。你会凝视深渊，还是成为深渊？",
+        ["The Armada Empire faces a variety of challenges in this campaign. Three scenarios, numbered in suggested order but each playable on its own, culminating in a fight against the Hateful AI type."] = "舰队帝国在本战役中面临各种挑战。三个场景按建议顺序编号，但每个都可独立游玩，最终将迎战“憎恨”AI 类型。",
+        ["You've been sent to a corner of the galaxy to deal with rumors of an AI Research Project developing a powerful new faction: the Scourge, a potential AI superweapon. Your mission is to defeat the AI in this quadrant and eliminate any remnant of the Scourge. Three scenarios, numbered in suggested order but each playable on its own, build toward a choice at the end of the third mision. Do you scatter and destroy the Scourge alongside the Spire, or seize the Scourge for yourself and use it as a weapon. Both are victories; what costs are you willing to pay?"] = "你被派往银河系的一角，调查有关 AI 研究项目的传言。该项目正在开发一个强大的新派系——灾祸，一种潜在的 AI 超级武器。你的任务是击败这个象限中的 AI，并消灭灾祸的所有残余。三个场景按建议顺序编号，但每个都可独立游玩，最终在第三个任务结束时面临选择。你会与尖塔一起分散并摧毁灾祸，还是夺取灾祸并将其作为武器？两者都是胜利，但你愿意付出什么代价？",
+        ["Actual"] = "实际",
+        ["Dark Alliance"] = "黑暗联盟",
+        ["Resistance"] = "抵抗军",
+        ["Dark Spire Svikari"] = "黑暗尖塔斯维卡里",
+        ["Dark Zenith Empire"] = "黑暗天顶星帝国",
+        ["Dark Zenith Svikari"] = "黑暗天顶星斯维卡里",
+        ["Human Empire"] = "人类帝国",
+        ["Necromancer Empire"] = "死灵法师帝国",
+        ["Reapers"] = "收割者",
+        ["Svikari"] = "斯维卡里",
+        ["The Dark Alliance is invading the galaxy! Four scenarios, each playable from either the Dark Alliance (黑暗天顶星 Empire and Dark Spire Svikari, invading) or the Resistance (Human Empire and 黑暗天顶星 Svikari, defending) -- the 'a' missions follow the Empire's canon path, the 'b' missions the Resistance's optional one, both against the same AI opposition each time."] = "黑暗联盟正在入侵银河系！四个场景都可从黑暗联盟（入侵中的黑暗天顶星帝国和黑暗尖塔斯维卡里）或抵抗军（防守中的人类帝国和黑暗天顶星斯维卡里）一方游玩——“a”任务遵循帝国的正史路线，“b”任务遵循抵抗军的可选路线，每次面对相同的 AI 对手。",
+        ["The Dark Alliance is invading the galaxy! Four scenarios, each playable from either the Dark Alliance (Dark Zenith Empire and Dark Spire Svikari, invading) or the Resistance (Human Empire and Dark Zenith Svikari, defending) -- the 'a' missions follow the Empire's canon path, the 'b' missions the Resistance's optional one, both against the same AI opposition each time."] = "黑暗联盟正在入侵银河系！四个场景都可从黑暗联盟（入侵中的黑暗天顶星帝国和黑暗尖塔斯维卡里）或抵抗军（防守中的人类帝国和黑暗天顶星斯维卡里）一方游玩——“a”任务遵循帝国的正史路线，“b”任务遵循抵抗军的可选路线，每次面对相同的 AI 对手。",
+        ["Logged into Steam as"] = "已登录 Steam：",
+        ["Not logged into Steam."] = "未登录 Steam。",
+        ["Load:"] = "加载：",
+        ["FPS:"] = "帧率：",
+        ["Network: Steam M-Port Relay"] = "网络：Steam M-Port 中继",
+        ["Questions? Wiki Answers!"] = "有问题？Wiki 有答案！",
+        ["Campaigns are grouped quick starts with thematic or story connections."] = "战役按主题或故事联系分组。",
+        ["AI Difficulty: Typically 8"] = "AI 难度：通常为 8",
+        ["Harder Quick Starts have additional elements to challenge experienced players; harder AI types, higher difficulty AIs, and more hostile factions are just a few common examples."] = "更难快速开始包含额外内容，用于挑战有经验的玩家；更难的 AI 类型、更高难度的 AI，以及更多敌对派系只是几个常见例子。",
+        ["Bonus Extreme 2"] = "额外极难 2",
+        ["Zenith Friends"] = "天顶星之友",
+        ["This scenario is a great introduction to the new Zenith factions."] = "这个场景非常适合用来认识新的天顶星派系。",
+        ["Both the Dark Zenith Svikari and the Zenith Architrave are allied to the player."] = "黑暗天顶星斯维卡里和天顶星拱顶都与玩家结盟。",
+        ["The Svikari need help to expand while the Architrave is self-sufficient."] = "斯维卡里需要帮助来扩张，而拱顶可以自给自足。",
+        ["The AI is a random \"easier\" AI type at difficulty 5."] = "AI 是难度 5 的随机“较简单”AI 类型。",
+        ["There are a couple of nomad planets roaming the galaxy."] = "银河系中有几颗游荡的游牧行星。",
+        ["These will connect to nearby planets and shouldn't be chosen too far away."] = "它们会连接到附近的行星，因此不应选择距离过远的起始位置。",
+        ["AI Difficulty: Usually 9+ Some player submissions are made to test your skills at the highest level. DLC TSR"] = "AI 难度：通常为 9+。部分玩家提交内容用于在最高难度下测试你的能力。DLC TSR",
+        ["Archived Quick Starts are those deemed obsolete/unbalanced or otherwise no longer fitting for the current versions of the game..."] = "已归档的快速开始是被认为已过时、失衡，或不再适合当前游戏版本的内容……",
+        ["Quick Starts"] = "快速开始",
+        ["quick starts"] = "快速开始",
+        ["Bonus "] = "额外 ",
+        ["Personal Settings"] = "个人设置",
+        ["Set Defaults"] = "恢复默认设置",
+        ["Save"] = "保存",
+        ["Cancel"] = "取消",
+        ["On"] = "开",
+        ["Off"] = "关",
+        ["Game Hints"] = "游戏提示",
+        ["Auto-Save"] = "自动保存",
+        ["Advanced Fields Are Hidden"] = "高级字段已隐藏",
+        ["Hidden Fields In This Subcategory"] = "个子分类隐藏字段",
+        ["Start New Tutorial Campaign"] = "开始新教程战役",
+        ["Playable scenarios that guide you through one or more parts of the game with you actually playing (and able to lose!)."] = "通过实际游玩来引导你体验游戏一个或多个部分的可玩场景（也可能输掉！）",
+        ["Choose from pre-made scenarios instead of going through the campaign setup process by hand."] = "从预制场景中选择，无需手动完成战役设置流程。",
+        ["Story Campaigns For Single-player"] = "单人战役",
+        ["Story Campaigns For Single-player Campaigns"] = "单人战役",
+        ["Quick Start A New Campaign For Single-player"] = "单人新战役快速开始",
+        ["Quick Start A New Campaign For Multiplayer"] = "多人新战役快速开始",
+        ["Start Options"] = "开始选项",
+        ["Back"] = "返回",
+        ["Edit Setup"] = "编辑设置",
+        ["Start Game"] = "开始游戏",
+        ["Basic"] = "基础",
+        ["Moderate"] = "中等",
+        ["Expansions Intro"] = "扩展包介绍",
+        ["Necromancer Intro"] = "死灵法师介绍",
+        ["Moderate (Community)"] = "中等（社区）",
+        ["Harder"] = "更难",
+        ["Harder (Community)"] = "更难（社区）",
+        ["Extreme"] = "极难",
+        ["Extreme (Community)"] = "极难（社区）",
+        ["Archived"] = "已归档",
+        ["Community"] = "社区",
+        ["starts"] = "次开始",
+        ["start"] = "开始",
+        ["Helping Hands"] = "援助之手",
+        ["Faction Name"] = "阵营名称",
+        ["Faction Color"] = "阵营颜色",
+        ["Log"] = "日志",
+        ["Add Faction"] = "添加阵营",
+        ["Remove Faction"] = "移除阵营",
+        ["New Tip:"] = "新提示：",
+        ["Next"] = "下一步",
+        ["next"] = "下一步",
+        ["Enabled"] = "已启用",
+        ["Expansion:"] = "扩展包：",
+        ["Difficulty 4 - Single AI"] = "难度 4 - 单个 AI",
+        ["Difficulty 5 - Double AIs"] = "难度 5 - 双 AI",
+        ["Difficulty 6 + Human Resistance Fighters"] = "难度 6 + 人类抵抗战士",
+        ["Difficulty 6 - Double AIs + Marauders"] = "难度 6 - 双 AI + 掠夺者",
+        ["Continue Last Save"] = "继续上次存档",
+        ["Load Game"] = "加载游戏",
+        ["Campaigns"] = "战役",
+        ["Custom Start"] = "自定义开始",
+        ["Single Player"] = "单人游戏",
+        ["Multiplayer"] = "多人游戏",
+        ["Settings"] = "设置",
+        ["Controls"] = "控制",
+        ["More"] = "更多",
+        ["Exit Game"] = "退出游戏",
+        ["Patch Notes"] = "更新说明",
+        ["Profile:"] = "档案：",
+        ["Game Setup - Map Options"] = "游戏设置 - 地图选项",
+        ["Game Setup - 地图 选项"] = "游戏设置 - 地图选项",
+        ["Map Type"] = "地图类型",
+        ["地图 Type"] = "地图类型",
+        ["Planet Naming Style"] = "行星命名样式",
+        ["Desired Planets"] = "目标行星数",
+        ["Map Seed"] = "地图种子",
+        ["地图 Seed"] = "地图种子",
+        ["Randomize"] = "随机化",
+        ["PRIOR"] = "上一个",
+        ["Regenerate Map"] = "重新生成地图",
+        ["Regenerate 地图"] = "重新生成地图",
+        ["Hide Unexplored Planets set; map concealed."] = "已设置隐藏未探索行星；地图已隐藏。",
+        ["Map"] = "地图",
+        ["Factions"] = "阵营",
+        ["Options"] = "选项",
+        ["Game Setup - Factions"] = "游戏设置 - 阵营",
+        ["Quit"] = "退出",
+        ["Reset To Defaults"] = "恢复默认设置",
+        ["Campaign Type"] = "战役类型",
+        ["Campaign Name"] = "战役名称",
+        ["Enter name..."] = "输入名称……",
+        ["Very Low Load"] = "极低负载",
+        ["Last Updated"] = "最后更新",
+        ["Fracture Point"] = "断裂点",
+        ["Heart of the Armada"] = "舰队之心",
+        ["Scourge Reckoning"] = "天灾清算",
+        ["The Dark Is Rising"] = "黑暗崛起",
+        ["The Abyss Stirs"] = "深渊苏醒",
+        ["The First Cracks"] = "第一道裂痕",
+        ["A House Divided"] = "分裂之家",
+        ["Ghost in the Crossfire"] = "交火中的幽灵",
+        ["Ziggurat's Reckoning"] = "金字塔清算",
+        ["Apkallu Empire"] = "阿帕卡鲁帝国",
+        ["NEXT"] = "下一步",
+        ["Hard+"] = "困难+",
+        ["Moderate+"] = "中等+",
+        ["Easy+"] = "简单+",
+        ["Easier+"] = "简单+",
+        ["??? Type"] = "未知类型",
+        ["??? MODE"] = "未知模式",
+        ["??? we had key {0}"] = "未知键 {0}",
+        ["????"] = "未知",
+    };
+
+    private static string ReplaceCampaignDescription(string source, string translation)
+    {
+        var match = Regex.Match(source, @"(?s)<color=#eeeeee>.*?</color>");
+        if (!match.Success) return translation;
+        string replacement = "<color=#eeeeee>" + translation + "</color>";
+        return source.Substring(0, match.Index) + replacement + source.Substring(match.Index + match.Length);
+    }
+
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(TMP_Text), "set_text")]
+    private static void TranslateRuntimeUiText(ref string value)
+    {
+        if (string.IsNullOrEmpty(value)) return;
+        string candidate = value.Trim();
+        string plainCandidate = Regex.Replace(Regex.Replace(candidate, @"</?[^>]+>", ""), @"\s+", " ").Trim();
+        // Some ArcenUI labels are assembled from several GameText keys before
+        // this hook runs.  Match the resulting mixed English/Chinese strings
+        // before the generic substring pass, which would otherwise turn
+        // Logged into 日志ged and Quick Starts into Quick次开始.
+        string mixedCampaign = @"(?:Campaigns|战役)\s+are grouped\s+quick(?:\s+starts|次开始)\s+with thematic or story connections\.";
+        if (Regex.IsMatch(value, mixedCampaign, RegexOptions.IgnoreCase))
+        {
+            value = Regex.Replace(value, mixedCampaign, "战役按主题或故事联系分组。", RegexOptions.IgnoreCase);
+            return;
+        }
+        string mixedSteam = @"(?:Logged|日志ged)\s+into Steam as\s*";
+        if (Regex.IsMatch(value, mixedSteam, RegexOptions.IgnoreCase))
+        {
+            value = Regex.Replace(value, mixedSteam, "已登录 Steam：", RegexOptions.IgnoreCase);
+            return;
+        }
+        // DLC 说明可能先经过专名子串替换，形成“英文句式 + 中文专名”。按稳定句首特征整体替换，避免残留英文。
+        if (Regex.IsMatch(value, @"invading\s+the\s+galaxy!\s+Four\s+scenarios", RegexOptions.IgnoreCase))
+        {
+            value = ReplaceCampaignDescription(value, "黑暗联盟正在入侵银河系！四个场景都可从黑暗联盟（黑暗天顶星帝国和黑暗尖塔斯维卡里，进攻）或抵抗军（人类帝国和黑暗天顶星斯维卡里，防守）一方游玩——“a”任务遵循帝国的正史路线，“b”任务遵循抵抗军的可选路线，每次面对相同的 AI 对手。");
+            return;
+        }
+        if (Regex.IsMatch(value, @"The AI in this region of the galaxy is getting strange\.", RegexOptions.IgnoreCase))
+        {
+            value = ReplaceCampaignDescription(value, "这个星系区域的 AI 变得异常。你已经见过一些非常先进的灾祸舰船混入 AI 舰队。AI 还开始互相战斗，甚至有一些尖塔势力加入战局，每支部队都支持不同的 AI 军队。\n\n四个场景按建议顺序编号，但都可以独立游玩：前三个场景由人类帝国对抗新的灾祸威胁，最后一个场景则是阿帕卡鲁融合帝国迎战一场史诗般的战斗。");
+            return;
+        }
+        if (Regex.IsMatch(value, @"faces a variety of challenges in this campaign\.", RegexOptions.IgnoreCase))
+        {
+            value = ReplaceCampaignDescription(value, "舰队帝国在这场战役中会面对各种挑战。三个场景按建议顺序编号，但都可以独立游玩，最终将与“憎恨”AI 类型决战。");
+            return;
+        }
+        // 场景详情卡会混入已经翻译的阵营名和英文句子。按稳定短语做批量替换，保留右侧的难度、地图和 DLC 元数据。
+        if (value.Contains("Malware's influence", StringComparison.OrdinalIgnoreCase) && value.Contains("you are beginning", StringComparison.OrdinalIgnoreCase))
+        {
+            value = Regex.Replace(value, @"As a\s+[^,]+,\s+you are beginning to see the Malware's influence on this region\.", "作为人类帝国，你开始看到灾祸对这一地区的影响。", RegexOptions.IgnoreCase);
+            value = value.Replace("The AI has begun a Civil War, which happens periodically in the galaxy, but not like this.", "AI 已开始一场内战，这种情况虽会周期性地出现在银河系，却从未如此异常。", StringComparison.OrdinalIgnoreCase);
+            value = value.Replace("Hopefully your Human Resistance Fighter allies can help you face down the Malware vanguard.", "希望你的人类抵抗战士盟友能帮助你击退灾祸先锋。", StringComparison.OrdinalIgnoreCase);
+            value = value.Replace("Part of the 断裂点 campaign.", "属于“断裂点”战役。", StringComparison.OrdinalIgnoreCase);
+            value = value.Replace("Playing on Humanity Ascendant is recommended.", "建议使用“人类崛起”难度。", StringComparison.OrdinalIgnoreCase);
+        }
+        value = value.Replace("Player Type", "玩家类型", StringComparison.OrdinalIgnoreCase);
+        value = value.Replace("Difficulty", "难度", StringComparison.OrdinalIgnoreCase);
+        value = Regex.Replace(value, @"(?<![A-Za-z])Map(?=\s|$)", "地图", RegexOptions.IgnoreCase);
+        value = Regex.Replace(value, @"Part of the\s+([^\.\r\n]+)\s+campaign\.", "属于“$1”战役。", RegexOptions.IgnoreCase);
+        value = Regex.Replace(value, @"The finale of the\s+([^\.\r\n]+)\s+campaign\.", "“$1”战役的最终篇章。", RegexOptions.IgnoreCase);
+        value = value.Replace("Playing on Humanity Ascendant is recommended.", "建议使用“人类崛起”难度。", StringComparison.OrdinalIgnoreCase);
+        string mixedHarder = @"(?:Harder|更难)\s+Quick(?:\s+Starts|次开始)\s+have additional elements to challenge experienced players; harder AI types, higher difficulty AIs, and more hostile factions are just a few common examples\.";
+        if (Regex.IsMatch(value, mixedHarder, RegexOptions.IgnoreCase))
+        {
+            value = Regex.Replace(value, mixedHarder, "更难快速开始包含额外内容，用于挑战有经验的玩家；更难的 AI 类型、更高难度的 AI，以及更多敌对派系只是几个常见例子。", RegexOptions.IgnoreCase);
+            return;
+        }
+        // 个别战役列表使用全大写的绘制串，既不经过 GameText，也不带可见富文本。
+        // 先做大小写无关的精确匹配，避免依赖某个具体 UI 组件类型。
+        if (plainCandidate.Equals("NEXT", StringComparison.OrdinalIgnoreCase))
+        {
+            value = "下一步";
+            return;
+        }
+        if (RuntimeUiTranslations.TryGetValue(candidate, out var translated))
+        {
+            value = translated;
+            return;
+        }
+        if (RuntimeUiTranslations.TryGetValue(plainCandidate, out translated))
+        {
+            string pattern = Regex.Replace(Regex.Escape(plainCandidate), @"\\ ", @"\\s+");
+            string replaced = Regex.Replace(value, pattern, translated);
+            value = replaced == value ? translated : replaced;
+            return;
+        }
+        // 一些 ArcenUI 面板一次性写入带有标题、分类和条目的整段缓冲，
+        // 这类值不会与上面的完整键相等。逐项替换固定面板词，保留战役作者自定义文本。
+        foreach (var pair in RuntimeUiTranslations)
+        {
+            if (pair.Key.Length < 3 || !value.Contains(pair.Key, StringComparison.Ordinal)) continue;
+            value = value.Replace(pair.Key, pair.Value);
+        }
+        if (value.StartsWith("Quick Start A New Campaign For ", StringComparison.Ordinal))
+            value = value.Replace("Quick Start A New Campaign For ", "快速开始新战役：");
+        else if (value.Contains("Last Updated", StringComparison.Ordinal))
+            value = value.Replace("Last Updated", "最后更新");
+        else if (value.Contains(" cleared", StringComparison.Ordinal))
+            value = value.Replace(" cleared", " 已完成");
+
+        // 设置面板会将数值范围拼进同一段富文本，使用模式替换覆盖所有数字，
+        // 避免只为 0-60、0-200 等单个截图增加词条。
+        value = Regex.Replace(value, @"(?<n>\d+)\s+Hidden Fields In This Subcategory", "${n} 个子分类隐藏字段");
+        value = Regex.Replace(value, @"(?<n>\d+)\s+Advanced Fields Are Hidden", "${n} 个高级字段已隐藏");
+        value = Regex.Replace(value, @"\(0 to (?<n>[^)]+)\)", "（0 至 ${n}）");
+    }
+
+    private static void TranslateCurrentTMPText(TMP_Text instance)
+    {
+        if (instance == null) return;
+        string value = instance.text;
+        string original = value;
+        TranslateRuntimeUiText(ref value);
+        if (!string.Equals(original, value, StringComparison.Ordinal)) instance.text = value;
+    }
+
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(UnityEngine.UI.Text), "set_text")]
+    private static void TranslateLegacyRuntimeUiText(ref string value)
+    {
+        TranslateRuntimeUiText(ref value);
+    }
+
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(TMP_Text), "SetText", new[] { typeof(string), typeof(bool) })]
+    private static void TranslateRuntimeUiSetTextBool(ref string sourceText)
+    {
+        TranslateRuntimeUiText(ref sourceText);
+    }
+
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(TMP_Text), "SetText", new[] { typeof(string), typeof(float) })]
+    private static void TranslateRuntimeUiSetTextFloat(ref string sourceText)
+    {
+        TranslateRuntimeUiText(ref sourceText);
+    }
+
+    // ArcenUI stores most menu labels in its own wrapper before forwarding them
+    // to TMP. These hooks cover labels that never call TMP_Text.SetText.
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(ArcenUIWrapperedTMProText), "DirectlySetNextText")]
+    private static void TranslateArcenWrapperText([HarmonyArgument(0)] ref string value)
+    {
+        TranslateRuntimeUiText(ref value);
+    }
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(ArcenUIWrapperedTMProText), "OnUpdate")]
+    private static void TranslateArcenWrapperOnUpdate(ArcenUIWrapperedTMProText __instance)
+    {
+        TranslateArcenWrapperInstance(__instance);
+    }
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(ArcenUI_Button), "OnUpdate_Subclass")]
+    private static void TranslateArcenButtonOnUpdate(ArcenUI_Button __instance)
+    {
+        TranslateCurrentTMPText(__instance.ReferenceText);
+        try
+        {
+            var field = AccessTools.Field(typeof(ArcenUI_Button), "Text");
+            TranslateArcenWrapperInstance(field?.GetValue(__instance) as ArcenUIWrapperedTMProText);
+        }
+        catch { }
+    }
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(ArcenUI_Text), "OnUpdate_Subclass")]
+    private static void TranslateArcenTextOnUpdate(ArcenUI_Text __instance)
+    {
+        TranslateCurrentTMPText(__instance.ReferenceText);
+        try
+        {
+            var field = AccessTools.Field(typeof(ArcenUI_Text), "Text");
+            TranslateArcenWrapperInstance(field?.GetValue(__instance) as ArcenUIWrapperedTMProText);
+        }
+        catch { }
+    }
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(ArcenUIWrapperedTMProText), "GetCurrentText")]
+    private static void TranslateArcenWrapperResult(ref string __result)
+    {
+        TranslateRuntimeUiText(ref __result);
+    }
+
+    // GameText 是 ArcenUI 面板标题的集中取值入口。部分按钮直接使用这里的返回值，
+    // 不会经过 TMP setter 或 ArcenUI wrapper，因此在返回值层做同一套固定词替换。
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(GameText), "Get")]
+    private static void TranslateGameTextResult(ref string __result)
+    {
+        TranslateRuntimeUiText(ref __result);
+    }
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(GameText), "GetOr")]
+    private static void TranslateGameTextOrResult(ref string __result)
+    {
+        TranslateRuntimeUiText(ref __result);
+    }
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(ArcenUI_Text), "GetCurrentText")]
+    private static void TranslateArcenTextResult(ref string __result)
+    {
+        TranslateRuntimeUiText(ref __result);
+    }
+
+    private static void TranslateArcenWrapperInstance(ArcenUIWrapperedTMProText wrapper)
+    {
+        if (wrapper == null) return;
+        string value = wrapper.GetCurrentText();
+        string original = value;
+        TranslateRuntimeUiText(ref value);
+        if (!string.Equals(original, value, StringComparison.Ordinal))
+            wrapper.DirectlySetNextText(value);
+    }
+
+    private static void TranslateArcenComponentText(object instance, FieldInfo textField)
+    {
+        if (instance == null || textField == null) return;
+        try { TranslateArcenWrapperInstance(textField.GetValue(instance) as ArcenUIWrapperedTMProText); }
+        catch { }
+    }
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(ArcenUI_Button), "OnUpdateVolatileDataFromMainThread")]
+    private static void TranslateArcenButton(ArcenUI_Button __instance)
+    {
+        TranslateArcenComponentText(__instance, AccessTools.Field(typeof(ArcenUI_Button), "Text"));
+    }
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(ArcenUI_Text), "OnUpdateVolatileDataFromMainThread")]
+    private static void TranslateArcenText(ArcenUI_Text __instance)
+    {
+        TranslateArcenComponentText(__instance, AccessTools.Field(typeof(ArcenUI_Text), "Text"));
+    }
 
     // ========== Target detection (matches ChatLog and OngoingMessage TMP components) ==========
     // OngoingMessage uses "BasicText" (NOT "BasicTextUnderlay" — that's the prefab name, not the instance)
@@ -239,6 +710,9 @@ public class WorldTMPFontPatchPlugin : BaseUnityPlugin
     [HarmonyPatch(typeof(UnityEngine.UI.Text), "OnEnable")]
     private static void OnLegacyTextEnable(UnityEngine.UI.Text __instance)
     {
+        string value = __instance.text;
+        TranslateRuntimeUiText(ref value);
+        if (!string.Equals(__instance.text, value, StringComparison.Ordinal)) __instance.text = value;
         if (cachedLegacyFont == null) return;
         if (__instance.font == cachedLegacyFont) return;
         __instance.font = cachedLegacyFont;
@@ -249,6 +723,7 @@ public class WorldTMPFontPatchPlugin : BaseUnityPlugin
     [HarmonyPatch(typeof(TextMeshPro), "OnEnable")]
     private static void OnTextMeshProEnable(TextMeshPro __instance)
     {
+        TranslateCurrentTMPText(__instance);
         if (cachedTMPFont == null) return;
         if (__instance.font == cachedTMPFont) return;
         __instance.font = cachedTMPFont;
@@ -260,6 +735,7 @@ public class WorldTMPFontPatchPlugin : BaseUnityPlugin
     [HarmonyPatch(typeof(TextMeshProUGUI), "InternalUpdate")]
     private static void OnTextMeshProUGUIInternalUpdate(TextMeshProUGUI __instance)
     {
+        TranslateCurrentTMPText(__instance);
         if (cachedTMPFont == null) return;
         if (__instance.font == cachedTMPFont) return;
         if (NeedsChineseOverlay(__instance)) return;

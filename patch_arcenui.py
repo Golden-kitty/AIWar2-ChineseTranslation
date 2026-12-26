@@ -14,10 +14,14 @@ import os
 import re
 import time
 
-GAME_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
+GAME_DIR = os.environ.get("AIW2_GAME_ROOT", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BUNDLE_SRC = os.path.join(GAME_DIR, "AssetBundles_Win", "arcenui")
-BUNDLE_OUT = os.path.join(GAME_DIR, "BepInEx", "plugins", "ChineseTranslation", "AssetBundles_Win", "arcenui")
-JSON_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "arcenui_translations.json")
+BUNDLE_OUT = os.environ.get(
+    "AIW2_ARCENUI_OUT",
+    os.path.join(GAME_DIR, "BepInEx", "plugins", "ChineseTranslation", "AssetBundles_Win", "arcenui"),
+)
+JSON_PATH = os.path.join(PROJECT_DIR, "arcenui_translations.json")
 
 
 def _safe(text, maxlen=120):
