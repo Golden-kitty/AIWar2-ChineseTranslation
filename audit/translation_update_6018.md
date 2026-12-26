@@ -18,9 +18,9 @@
 | GameData | 175 |
 | Expansions | 236 |
 | XMLMods | 332 |
-| XML 合计 | 746 |
+| XML 合计 | 745 |
 | 附加文件 | 31 |
-| Payload 合计 | 777 |
+| Payload 合计 | 776 |
 
 - 未命中文本：静态报告保留当前扫描未命中的英文
 - 因代码比较而保留英文：1,369 处
@@ -32,12 +32,12 @@
 
 ## 安装器验证
 
-- `Payload.zip`：777 个条目，其中 746 个 XML 和 31 个附加文件
+- `Payload.zip`：776 个条目，其中 745 个 XML 和 31 个附加文件
 - `AIWar2_ChineseTranslation_Installer.exe`：自包含 `win-x64` 单文件，版本 6.018.2
-- `--self-test`：目标版本 `6018`，清单包含 777 个文件，失败数为 0
-- 最终 EXE SHA-256 `3E691C4EBAC9FC30CDA3BF75CD1B2144AE0DE34BE137449BBFF261BF766BBFFB`
-- 最终 Payload SHA-256 `4CDCFC55415163CA47AF8033ED9C5590C18077199EAE892FA37444E433DB8383`
-- `PackageManifest.json` SHA-256 `6ABD14218C2D05774602031AA496C9BAABE5658ACF5CEE25AF3D89AB522C9984`
+- `--self-test`：目标版本 `6018`，清单包含 776 个文件，失败数为 0
+- 最终 EXE SHA-256 `C331BB43EF069926C24662D4DFAB889A91D9A7369C48C97939D118BF74FA59B6`
+- 最终 Payload SHA-256 `C33C75891325B817802D0E3691466E8CE491EC1ABCD8F9AFF6520EC6ABDFF6F1`
+- `PackageManifest.json` SHA-256 `5EC0D8D39122067FE09EC1DC954F0D68BF6AA3F2884A297F51ED8A1E90444936`
 - Manifest source commit `22502e8ff13dd093073ef283b5e0d0fca4a42fed`
 
 ## 模组智能侦测
@@ -51,3 +51,9 @@
 ## 证据边界
 
 本轮完成了版本检查、清单哈希检查、Payload 完整性检查、XML 解析检查和 EXE 自检。旧版包曾在运行时触发 `arbitrary_options_display` 未知属性，已移除该属性并重新安装。修正版启动日志显示本体和四个 DLC 均为 `Installed And Enabled!`，并已检查主菜单、设置、战役、四个 DLC 说明、场景详情和地图设置。真实战斗地图 HUD 仍未逐项覆盖。与 6.018 不匹配的旧版 DLL、AssetBundle 和字体补丁没有放进安装器。
+
+## 状态栏补丁打包校验
+
+- 当前插件源代码构建成功，`WorldTMPFontPatch.dll` SHA-256 为 `C98595A678D8964818DCB4688546042D01102FAD6BC76C1929AC2EE0F8B26706`。
+- `Payload.zip` 已重新生成并包含同一 DLL。安装器发布后还要复核 EXE 内嵌 Payload、Payload 条目和安装后文件三者哈希一致。
+- 全量静态扫描报告见 `audit/ui_scan_6018.md`。扫描结果用于主动发现英文候选，不能替代逐场景运行验证，也不能把 6567 条候选直接表述为 6567 条确定漏译。

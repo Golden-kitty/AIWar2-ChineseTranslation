@@ -4,7 +4,7 @@
 
 - 实际游戏目录：`D:/GamePlatform/Steam/steamapps/common/AI War 2`
 - 修正版安装包：`6.018.2`
-- 实际写入：777 个文件，其中 746 个 XML 和 31 个附加文件
+- 实际写入：776 个文件，其中 745 个 XML 和 31 个附加文件
 - 安装记录：`AIW2_ChineseTranslation.install.json`
 - 备份目录：`AIW2_ChineseTranslation_Backup/20261226_172834`
 - 写入后 739/739 个目标文件匹配修补后 SHA-256
@@ -20,7 +20,7 @@
 
 安装器日志还记录了：`模组智能侦测：命中清单 66/66 个 XMLMods 模组，Steam Workshop 内容目录 0 个`，并写入 739 个文件、跳过 0 个文件。当前游戏目录实际有 83 个 XMLMods 目录，其中 66 个命中清单并获得汉化，清单外目录保持不变。
 
-修正后的安装器自检通过，目标版本为 `6018`，清单包含 777 个文件。自检同时接受英文原文件和已安装的修补文件。
+修正后的安装器自检通过，目标版本为 `6018`，清单包含 776 个文件。自检同时接受英文原文件和已安装的修补文件。
 
 ## 界面检查
 
@@ -41,3 +41,10 @@
 ## 结论
 
 修正版已通过启动和四 DLC 加载检查。之前的启动错误已修复。数字重叠和 `??` 在已检查页面中未复现，但不能据此覆盖所有地图和 HUD 场景。Steam 更新或验证后需要重新运行安装器，因为当前包没有注册为 Workshop Mod。
+
+## 状态栏专项复核
+
+- 采用窗口 HWND 定向 `PrintWindow(PW_RENDERFULLCONTENT)` 截图，证据文件为 `C:\Users\Administrator\AppData\Local\Temp\status_current_latest.png`。
+- 主菜单底部状态栏显示 `加载：10.9秒 帧率：319`，固定标签和动态数字同时保持可读，没有恢复成英文。
+- 本次运行的 `BepInEx/LogOutput.log` 未命中 `Harmony patch failed`、`Exception`、`Error`。追踪器只挂在状态栏 wrapper，避免全局文本 setter 带来的帧率损耗。
+- 这项验证覆盖的是新编译 DLL 直接部署到游戏目录的冷启动。安装器重装后的最终复核仍需以最终 EXE 内嵌 DLL 的哈希为准。

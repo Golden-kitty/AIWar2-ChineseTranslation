@@ -2,7 +2,7 @@
   "packageVersion": "6.018.2",
   "gameVersion": "6018",
   "sourceRepository": "https://github.com/246947196/AIWar2-ChineseTranslation",
-  "sourceCommit": "22502e8ff13dd093073ef283b5e0d0fca4a42fed",
+  "sourceCommit": "working-tree-status-fix",
   "generatedFrom": "local English AI War 2 installation",
   "modTranslationAllowlist": [
     "AIShieldGenerators",
@@ -2259,7 +2259,7 @@
     },
     {
       "path": "GameData/Configuration/GameText/Interface.xml",
-      "originalSha256": "80dfdc868058b6c5ea153711c990178cef26841a19fe18a5f7dcbb96a38ccac5",
+      "originalSha256": "e3c488180a6a358e34ddaf224134d81f4bc156e06a2f981432f688ddb56d34dc",
       "patchedSha256": "e3c488180a6a358e34ddaf224134d81f4bc156e06a2f981432f688ddb56d34dc",
       "size": 396470,
       "modId": ""
@@ -2962,13 +2962,6 @@
       "originalSha256": "998a0e0924de1ae818630d2b7673db30489271156342d1800d3715acaddd6578",
       "patchedSha256": "998a0e0924de1ae818630d2b7673db30489271156342d1800d3715acaddd6578",
       "size": 1861,
-      "modId": ""
-    },
-    {
-      "path": "GameData/ReferenceTranslation/AIWar2Text.xml",
-      "originalSha256": "9a626b76816f01bd05c96b4aae5ba1050f9bff8f3304d05a9bada2be3775b37c",
-      "patchedSha256": "9a626b76816f01bd05c96b4aae5ba1050f9bff8f3304d05a9bada2be3775b37c",
-      "size": 3903696,
       "modId": ""
     },
     {
@@ -5444,14 +5437,14 @@
     },
     {
       "path": "BepInEx/plugins/ChineseTranslation/WorldTMPFontPatch.dll",
-      "originalSha256": "f52e19b60ba01d6f75c21172861c70615a8e92cc5c3329e13297850094bd97a3",
-      "patchedSha256": "f52e19b60ba01d6f75c21172861c70615a8e92cc5c3329e13297850094bd97a3",
-      "size": 66560,
+      "originalSha256": "c9bf7b6c7cc27e8aecdf19a6cdf560ea3ebc8859dbec3b518b89705fddf5efd2",
+      "patchedSha256": "c98595a678d8964818dcb4688546042d01102fad6bc76c1929ac2ee0f8b26706",
+      "size": 71168,
       "modId": ""
     },
     {
       "path": "BepInEx/plugins/ChineseTranslation/WorldTMPFontPatch.pdb",
-      "originalSha256": "a2d4a7bf92754b0efc8b9262c49259bb98dea96e1f83de9ab49007259e64f216",
+      "originalSha256": "28599d3daecd8c57201cf761546a36989c989edaed5daca519cbae5d0d74b0df",
       "patchedSha256": "a2d4a7bf92754b0efc8b9262c49259bb98dea96e1f83de9ab49007259e64f216",
       "size": 17656,
       "modId": ""

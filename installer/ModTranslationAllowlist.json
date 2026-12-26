@@ -1,6 +1,6 @@
 {
   "gameVersion": "6018",
-  "sourceCommit": "22502e8ff13dd093073ef283b5e0d0fca4a42fed",
+  "sourceCommit": "working-tree-status-fix",
   "mods": [
     "AIShieldGenerators",
     "AMU",

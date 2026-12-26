@@ -25,22 +25,28 @@ public class WorldTMPFontPatchPlugin : BaseUnityPlugin
     private const int MaxCaptures = 500;
     private static string LogPath;
     private static int renderCounter = 0;
+    // TextCapture is a development aid.  Keeping it enabled in a release build
+    // adds a global TMP setter hook and disk writes to the render loop.
+    private const bool EnableTextCapture = false;
+    private static readonly System.Collections.Generic.Dictionary<int, string> LastTranslatedTMPText =
+        new System.Collections.Generic.Dictionary<int, string>();
+    private static readonly System.Collections.Generic.Dictionary<object, string> LastTranslatedWrapperText =
+        new System.Collections.Generic.Dictionary<object, string>();
 
     private void Awake()
     {
         LogPath = Path.Combine(Paths.BepInExRootPath, "ChatLogRestore.txt");
-        try { File.WriteAllText(LogPath, $"[{DateTime.Now:HH:mm:ss}] Plugin Awake\n"); }
-        catch { }
         PatchCharMapping.Ensure();
-        Harmony.CreateAndPatchAll(typeof(WorldTMPFontPatchPlugin));
-        TextCapture.Init();
+        try { Harmony.CreateAndPatchAll(typeof(WorldTMPFontPatchPlugin)); }
+        catch (Exception ex) { Debug.LogError("[WorldTMPFontPatch] Harmony patch failed: " + ex.Message); }
+        if (EnableTextCapture) TextCapture.Init();
         RuntimeZh.Init();
         EnsureFonts();
     }
 
     private void OnApplicationQuit()
     {
-        TextCapture.Flush();
+        if (EnableTextCapture) TextCapture.Flush();
     }
 
     private float _nextCaptureFlush;
@@ -49,11 +55,18 @@ public class WorldTMPFontPatchPlugin : BaseUnityPlugin
     private float _nextArcenUiScan;
     private int _damageModifierTries;
     private bool _damageModifierReady;
+    private float _nextDynamicStatusScan;
+    private static bool DynamicStatusTrackerAttached;
 
     private void Update()
     {
+        if (!DynamicStatusTrackerAttached && Time.unscaledTime >= _nextDynamicStatusScan)
+        {
+            _nextDynamicStatusScan = Time.unscaledTime + 0.5f;
+            ScanDynamicStatusCandidates();
+        }
         // 定期落盘：强杀进程时 OnApplicationQuit 不会执行，靠这个保住数据
-        if (Time.unscaledTime >= _nextCaptureFlush)
+        if (EnableTextCapture && Time.unscaledTime >= _nextCaptureFlush)
         {
             _nextCaptureFlush = Time.unscaledTime + 15f;
             TextCapture.Flush();
@@ -217,8 +230,8 @@ public class WorldTMPFontPatchPlugin : BaseUnityPlugin
     }
 
     // ========== LAYER: Capture serialization ==========
-    [HarmonyPrefix]
-    [HarmonyPatch(typeof(ArcenSerializationBuffer), "AddString_Condensed")]
+    // Disabled in release build. Global setter hooks run for thousands of text updates per frame.
+
     private static void OnAddStringCondensed(string Item, string FieldNameForErrors)
     {
         if (FieldNameForErrors != "RelatedString") return;
@@ -331,6 +344,11 @@ public class WorldTMPFontPatchPlugin : BaseUnityPlugin
         ["FPS:"] = "帧率：",
         ["Network: Steam M-Port Relay"] = "网络：Steam M-Port 中继",
         ["Questions? Wiki Answers!"] = "有问题？Wiki 有答案！",
+        ["Debug Details"] = "调试详情",
+        ["Random Galaxy Type"] = "随机星系类型",
+        ["Automatic"] = "自动",
+        ["A general reference where you can find information on every unit in the game.  Any mods that are enabled will automatically populate in here, as well."] = "这里是所有游戏单位的信息索引。已启用的模组也会自动填充到这里。",
+        ["Available Tutorial Scenarios In ����"] = "可用教程场景",
         ["Campaigns are grouped quick starts with thematic or story connections."] = "战役按主题或故事联系分组。",
         ["AI Difficulty: Typically 8"] = "AI 难度：通常为 8",
         ["Harder Quick Starts have additional elements to challenge experienced players; harder AI types, higher difficulty AIs, and more hostile factions are just a few common examples."] = "更难快速开始包含额外内容，用于挑战有经验的玩家；更难的 AI 类型、更高难度的 AI，以及更多敌对派系只是几个常见例子。",
@@ -368,6 +386,11 @@ public class WorldTMPFontPatchPlugin : BaseUnityPlugin
         ["Back"] = "返回",
         ["Edit Setup"] = "编辑设置",
         ["Start Game"] = "开始游戏",
+        ["Delete Campaign"] = "删除战役",
+        ["Sort: Date"] = "排序：日期",
+        ["Lobby"] = "大厅",
+        ["Start"] = "开始",
+        ["Delete"] = "删除",
         ["Basic"] = "基础",
         ["Moderate"] = "中等",
         ["Expansions Intro"] = "扩展包介绍",
@@ -398,6 +421,7 @@ public class WorldTMPFontPatchPlugin : BaseUnityPlugin
         ["Difficulty 6 - Double AIs + Marauders"] = "难度 6 - 双 AI + 掠夺者",
         ["Continue Last Save"] = "继续上次存档",
         ["Load Game"] = "加载游戏",
+        ["Load Game For Single-player"] = "加载游戏：单人",
         ["Campaigns"] = "战役",
         ["Custom Start"] = "自定义开始",
         ["Single Player"] = "单人游戏",
@@ -460,9 +484,8 @@ public class WorldTMPFontPatchPlugin : BaseUnityPlugin
         string replacement = "<color=#eeeeee>" + translation + "</color>";
         return source.Substring(0, match.Index) + replacement + source.Substring(match.Index + match.Length);
     }
+    // Disabled in release build. Global setter hooks run for thousands of text updates per frame.
 
-    [HarmonyPrefix]
-    [HarmonyPatch(typeof(TMP_Text), "set_text")]
     private static void TranslateRuntimeUiText(ref string value)
     {
         if (string.IsNullOrEmpty(value)) return;
@@ -472,7 +495,7 @@ public class WorldTMPFontPatchPlugin : BaseUnityPlugin
         // this hook runs.  Match the resulting mixed English/Chinese strings
         // before the generic substring pass, which would otherwise turn
         // Logged into 日志ged and Quick Starts into Quick次开始.
-        string mixedCampaign = @"(?:Campaigns|战役)\s+are grouped\s+quick(?:\s+starts|次开始)\s+with thematic or story connections\.";
+        string mixedCampaign = @"(?:Campaigns|战役|鎴樺焦)\s+are grouped\s+quick(?:\s+starts?|次开始|娆″紑濮?)\s+with thematic or story connections\.";
         if (Regex.IsMatch(value, mixedCampaign, RegexOptions.IgnoreCase))
         {
             value = Regex.Replace(value, mixedCampaign, "战役按主题或故事联系分组。", RegexOptions.IgnoreCase);
@@ -521,6 +544,39 @@ public class WorldTMPFontPatchPlugin : BaseUnityPlugin
             value = Regex.Replace(value, mixedHarder, "更难快速开始包含额外内容，用于挑战有经验的玩家；更难的 AI 类型、更高难度的 AI，以及更多敌对派系只是几个常见例子。", RegexOptions.IgnoreCase);
             return;
         }
+        // Runtime quick-start tooltips combine several translated keys with
+        // English glue text.  Match the whole stable sentence before the
+        // generic substring pass can produce mixed output such as quick开始.
+        if (Regex.IsMatch(value,
+            @"Similar to the\s+.+?\s+quick(?:\s+starts?|开始)\s+in the base game, but this one gives you Scourge allies instead of Marauder allies\.",
+            RegexOptions.IgnoreCase))
+        {
+            value = Regex.Replace(value,
+                @"Similar to the\s+.+?\s+quick(?:\s+starts?|开始)\s+in the base game, but this one gives you Scourge allies instead of Marauder allies\.",
+                "与基础游戏中的“援助之手”快速开始类似，但这一项提供灾祸盟友，而不是掠夺者盟友。",
+                RegexOptions.IgnoreCase);
+            return;
+        }
+        if (Regex.IsMatch(value,
+            @"The languages there are translations for:.*translation mods you have on\..*A change is used from the\s+(?:Next|下一步)\s+time you\s+(?:start|开始)\s+the game\.",
+            RegexOptions.IgnoreCase | RegexOptions.Singleline))
+        {
+            value = Regex.Replace(value,
+                @"The languages there are translations for:.*translation mods you have on\..*A change is used from the\s+(?:Next|下一步)\s+time you\s+(?:start|开始)\s+the game\.",
+                "这里列出了游戏本体和已启用汉化模组所提供的语言。下一次启动游戏时会应用语言变更。",
+                RegexOptions.IgnoreCase | RegexOptions.Singleline);
+            return;
+        }
+        if (Regex.IsMatch(value,
+            @"Automatic is the language of your store or computer if there is a translation for it, and otherwise the language of a translation mod you have on\.",
+            RegexOptions.IgnoreCase))
+        {
+            value = Regex.Replace(value,
+                @"Automatic is the language of your store or computer if there is a translation for it, and otherwise the language of a translation mod you have on\.",
+                "自动会优先使用商店或电脑的语言（如果有对应翻译），否则使用已启用汉化模组的语言。",
+                RegexOptions.IgnoreCase);
+            return;
+        }
         // 个别战役列表使用全大写的绘制串，既不经过 GameText，也不带可见富文本。
         // 先做大小写无关的精确匹配，避免依赖某个具体 UI 组件类型。
         if (plainCandidate.Equals("NEXT", StringComparison.OrdinalIgnoreCase))
@@ -554,38 +610,74 @@ public class WorldTMPFontPatchPlugin : BaseUnityPlugin
         else if (value.Contains(" cleared", StringComparison.Ordinal))
             value = value.Replace(" cleared", " 已完成");
 
+        // Save-list metadata is assembled at runtime and is not present in
+        // the XML GameText tables.
+        value = Regex.Replace(value,
+            @"(?<n>\d+)\s+saves?,\s*(?<m>Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(?<y>\d{4})",
+            match =>
+            {
+                string month = match.Groups["m"].Value switch
+                {
+                    "Jan" => "1月", "Feb" => "2月", "Mar" => "3月", "Apr" => "4月",
+                    "May" => "5月", "Jun" => "6月", "Jul" => "7月", "Aug" => "8月",
+                    "Sep" => "9月", "Oct" => "10月", "Nov" => "11月", _ => "12月"
+                };
+                return $"{match.Groups["n"].Value} 个存档，{match.Groups["y"].Value}年{month}";
+            }, RegexOptions.IgnoreCase);
+        value = Regex.Replace(value, @"Autosave at\s+(?<h>\d+)h\s+(?<m>\d+)m\s+(?<s>\d+)s",
+            "自动存档：${h}小时${m}分${s}秒", RegexOptions.IgnoreCase);
+        value = Regex.Replace(value, @"(?<![A-Za-z])(?<h>\d+)h\s+(?<m>\d+)m\s+(?<s>\d+)s(?![A-Za-z])",
+            "${h}小时${m}分${s}秒", RegexOptions.IgnoreCase);
+
         // 设置面板会将数值范围拼进同一段富文本，使用模式替换覆盖所有数字，
         // 避免只为 0-60、0-200 等单个截图增加词条。
         value = Regex.Replace(value, @"(?<n>\d+)\s+Hidden Fields In This Subcategory", "${n} 个子分类隐藏字段");
         value = Regex.Replace(value, @"(?<n>\d+)\s+Advanced Fields Are Hidden", "${n} 个高级字段已隐藏");
         value = Regex.Replace(value, @"\(0 to (?<n>[^)]+)\)", "（0 至 ${n}）");
+
+        // Low-cost translations for frequent loading/status strings. These are
+        // exact or single-regex matches and run only after the fast dictionary path.
+        value = Regex.Replace(value, @"\bLoad:\s*(?<t>[0-9.]+)s\s+FPS:\s*(?<n>\d+)", "加载：${t}秒 帧率：${n}", RegexOptions.IgnoreCase);
+        value = value.Replace("Check For Extra Modules", "检查额外模块", StringComparison.OrdinalIgnoreCase);
+        value = value.Replace("Bring Cloaking Systems Online", "启用隐形系统", StringComparison.OrdinalIgnoreCase);
+        value = value.Replace("Inspect Aft Hatches", "检查后舱门", StringComparison.OrdinalIgnoreCase);
+        value = value.Replace("Eject Trash Into Hyperspace", "将废物弹射入超空间", StringComparison.OrdinalIgnoreCase);
+        value = value.Replace("Loading Timer", "加载计时器", StringComparison.OrdinalIgnoreCase);
+        value = value.Replace("Start New Tutorial Campaign", "开始新的教程战役", StringComparison.OrdinalIgnoreCase);
+        value = Regex.Replace(value, @"Available Tutorial Scenarios In (?:\?{4}|�{4})", "可用教程场景", RegexOptions.IgnoreCase);
     }
 
     private static void TranslateCurrentTMPText(TMP_Text instance)
     {
         if (instance == null) return;
         string value = instance.text;
+        int id = instance.GetInstanceID();
+        if (LastTranslatedTMPText.TryGetValue(id, out var previous) &&
+            string.Equals(previous, value, StringComparison.Ordinal))
+            return;
+        LastTranslatedTMPText[id] = value;
         string original = value;
         TranslateRuntimeUiText(ref value);
-        if (!string.Equals(original, value, StringComparison.Ordinal)) instance.text = value;
+        if (!string.Equals(original, value, StringComparison.Ordinal))
+        {
+            LastTranslatedTMPText[id] = value;
+            instance.text = value;
+        }
     }
+    // Disabled in release build. Global setter hooks run for thousands of text updates per frame.
 
-    [HarmonyPrefix]
-    [HarmonyPatch(typeof(UnityEngine.UI.Text), "set_text")]
     private static void TranslateLegacyRuntimeUiText(ref string value)
     {
         TranslateRuntimeUiText(ref value);
     }
+    // Disabled in release build. Global setter hooks run for thousands of text updates per frame.
 
-    [HarmonyPrefix]
-    [HarmonyPatch(typeof(TMP_Text), "SetText", new[] { typeof(string), typeof(bool) })]
     private static void TranslateRuntimeUiSetTextBool(ref string sourceText)
     {
         TranslateRuntimeUiText(ref sourceText);
     }
+    // Disabled in release build. Global setter hooks run for thousands of text updates per frame.
 
-    [HarmonyPrefix]
-    [HarmonyPatch(typeof(TMP_Text), "SetText", new[] { typeof(string), typeof(float) })]
     private static void TranslateRuntimeUiSetTextFloat(ref string sourceText)
     {
         TranslateRuntimeUiText(ref sourceText);
@@ -597,18 +689,20 @@ public class WorldTMPFontPatchPlugin : BaseUnityPlugin
     [HarmonyPatch(typeof(ArcenUIWrapperedTMProText), "DirectlySetNextText")]
     private static void TranslateArcenWrapperText([HarmonyArgument(0)] ref string value)
     {
+        string dynamic = TranslateDynamicStatusText(value);
+        if (!string.Equals(dynamic, value, StringComparison.Ordinal))
+        {
+            value = dynamic;
+            return;
+        }
         TranslateRuntimeUiText(ref value);
     }
 
-    [HarmonyPostfix]
-    [HarmonyPatch(typeof(ArcenUIWrapperedTMProText), "OnUpdate")]
     private static void TranslateArcenWrapperOnUpdate(ArcenUIWrapperedTMProText __instance)
     {
         TranslateArcenWrapperInstance(__instance);
     }
 
-    [HarmonyPostfix]
-    [HarmonyPatch(typeof(ArcenUI_Button), "OnUpdate_Subclass")]
     private static void TranslateArcenButtonOnUpdate(ArcenUI_Button __instance)
     {
         TranslateCurrentTMPText(__instance.ReferenceText);
@@ -620,8 +714,6 @@ public class WorldTMPFontPatchPlugin : BaseUnityPlugin
         catch { }
     }
 
-    [HarmonyPostfix]
-    [HarmonyPatch(typeof(ArcenUI_Text), "OnUpdate_Subclass")]
     private static void TranslateArcenTextOnUpdate(ArcenUI_Text __instance)
     {
         TranslateCurrentTMPText(__instance.ReferenceText);
@@ -633,8 +725,6 @@ public class WorldTMPFontPatchPlugin : BaseUnityPlugin
         catch { }
     }
 
-    [HarmonyPostfix]
-    [HarmonyPatch(typeof(ArcenUIWrapperedTMProText), "GetCurrentText")]
     private static void TranslateArcenWrapperResult(ref string __result)
     {
         TranslateRuntimeUiText(ref __result);
@@ -656,8 +746,6 @@ public class WorldTMPFontPatchPlugin : BaseUnityPlugin
         TranslateRuntimeUiText(ref __result);
     }
 
-    [HarmonyPostfix]
-    [HarmonyPatch(typeof(ArcenUI_Text), "GetCurrentText")]
     private static void TranslateArcenTextResult(ref string __result)
     {
         TranslateRuntimeUiText(ref __result);
@@ -667,10 +755,33 @@ public class WorldTMPFontPatchPlugin : BaseUnityPlugin
     {
         if (wrapper == null) return;
         string value = wrapper.GetCurrentText();
+        if (LastTranslatedWrapperText.TryGetValue(wrapper, out var previous) &&
+            string.Equals(previous, value, StringComparison.Ordinal))
+            return;
+        LastTranslatedWrapperText[wrapper] = value;
         string original = value;
-        TranslateRuntimeUiText(ref value);
+        string dynamic = TranslateDynamicStatusText(value);
+        if (!string.Equals(dynamic, value, StringComparison.Ordinal))
+        {
+            value = dynamic;
+        }
+        else
+        {
+            TranslateRuntimeUiText(ref value);
+        }
         if (!string.Equals(original, value, StringComparison.Ordinal))
+        {
+            LastTranslatedWrapperText[wrapper] = value;
             wrapper.DirectlySetNextText(value);
+            // ?? wrapper ? ReferenceText ???????????????
+            // ??? tracker??????? TMP setter?
+            if (wrapper.ReferenceText != null)
+            {
+                if (wrapper.ReferenceText.text != value) wrapper.ReferenceText.text = value;
+                if (wrapper.ReferenceText.GetComponent<DynamicStatusTracker>() == null)
+                    wrapper.ReferenceText.gameObject.AddComponent<DynamicStatusTracker>();
+            }
+        }
     }
 
     private static void TranslateArcenComponentText(object instance, FieldInfo textField)
@@ -680,15 +791,11 @@ public class WorldTMPFontPatchPlugin : BaseUnityPlugin
         catch { }
     }
 
-    [HarmonyPostfix]
-    [HarmonyPatch(typeof(ArcenUI_Button), "OnUpdateVolatileDataFromMainThread")]
     private static void TranslateArcenButton(ArcenUI_Button __instance)
     {
         TranslateArcenComponentText(__instance, AccessTools.Field(typeof(ArcenUI_Button), "Text"));
     }
 
-    [HarmonyPostfix]
-    [HarmonyPatch(typeof(ArcenUI_Text), "OnUpdateVolatileDataFromMainThread")]
     private static void TranslateArcenText(ArcenUI_Text __instance)
     {
         TranslateArcenComponentText(__instance, AccessTools.Field(typeof(ArcenUI_Text), "Text"));
@@ -710,6 +817,7 @@ public class WorldTMPFontPatchPlugin : BaseUnityPlugin
     [HarmonyPatch(typeof(UnityEngine.UI.Text), "OnEnable")]
     private static void OnLegacyTextEnable(UnityEngine.UI.Text __instance)
     {
+        AttachDynamicStatusTracker(__instance);
         string value = __instance.text;
         TranslateRuntimeUiText(ref value);
         if (!string.Equals(__instance.text, value, StringComparison.Ordinal)) __instance.text = value;
@@ -719,10 +827,132 @@ public class WorldTMPFontPatchPlugin : BaseUnityPlugin
     }
 
     // ========== TMP font replacement (world-space: planet names, loading screen) ==========
-    [HarmonyPostfix]
-    [HarmonyPatch(typeof(TextMeshPro), "OnEnable")]
+    private static string TranslateDynamicStatusText(string value)
+    {
+        if (string.IsNullOrEmpty(value)) return value;
+        value = value.Replace("Loading Timer:", "\u52a0\u8f7d\u8ba1\u65f6\u5668\uff1a", StringComparison.OrdinalIgnoreCase);
+        value = value.Replace("Check For Extra Modules", "\u68c0\u67e5\u989d\u5916\u6a21\u5757", StringComparison.OrdinalIgnoreCase);
+        value = value.Replace("Bring Cloaking Systems Online", "\u542f\u7528\u9690\u5f62\u7cfb\u7edf", StringComparison.OrdinalIgnoreCase);
+        value = value.Replace("Inspect Aft Hatches", "\u68c0\u67e5\u540e\u8231\u95e8", StringComparison.OrdinalIgnoreCase);
+        value = value.Replace("Eject Trash Into Hyperspace", "\u5c06\u5e9f\u7269\u5f39\u5c04\u5165\u8d85\u7a7a\u95f4", StringComparison.OrdinalIgnoreCase);
+
+        int load = value.IndexOf("Load:", StringComparison.OrdinalIgnoreCase);
+        int fps = value.IndexOf("FPS:", StringComparison.OrdinalIgnoreCase);
+        if (load >= 0 && fps > load)
+        {
+            int timeStart = load + 5;
+            while (timeStart < fps && char.IsWhiteSpace(value[timeStart])) timeStart++;
+            int secondsEnd = value.IndexOf('s', timeStart);
+            if (secondsEnd >= 0 && secondsEnd <= fps)
+            {
+                int fpsStart = fps + 4;
+                while (fpsStart < value.Length && char.IsWhiteSpace(value[fpsStart])) fpsStart++;
+                int fpsEnd = fpsStart;
+                while (fpsEnd < value.Length && char.IsDigit(value[fpsEnd])) fpsEnd++;
+                if (fpsEnd > fpsStart)
+                {
+                    string seconds = value.Substring(timeStart, secondsEnd - timeStart).Trim();
+                    value = value.Substring(0, load) + "\u52a0\u8f7d\uff1a" + seconds + "\u79d2 \u5e27\u7387\uff1a" +
+                        value.Substring(fpsStart, fpsEnd - fpsStart) + value.Substring(fpsEnd);
+                }
+            }
+        }
+        return value;
+    }
+
+    private sealed class DynamicStatusTracker : MonoBehaviour
+    {
+        private TMP_Text _text;
+
+        private void Awake() { _text = GetComponent<TMP_Text>(); }
+
+        private void Update()
+        {
+            if (_text == null) { Destroy(this); return; }
+            string current = _text.text;
+            string translated = TranslateDynamicStatusText(current);
+            if (!string.Equals(current, translated, StringComparison.Ordinal)) _text.text = translated;
+        }
+    }
+
+    private sealed class DynamicLegacyStatusTracker : MonoBehaviour
+    {
+        private UnityEngine.UI.Text _text;
+
+        private void Awake() { _text = GetComponent<UnityEngine.UI.Text>(); }
+
+        private void Update()
+        {
+            if (_text == null) { Destroy(this); return; }
+            string current = _text.text;
+            string translated = TranslateDynamicStatusText(current);
+            if (!string.Equals(current, translated, StringComparison.Ordinal)) _text.text = translated;
+        }
+    }
+
+    private static void ScanDynamicStatusCandidates()
+    {
+        bool found = false;
+        foreach (TMP_Text text in Resources.FindObjectsOfTypeAll<TMP_Text>())
+        {
+            string value = text == null ? string.Empty : text.text ?? string.Empty;
+            if (value.IndexOf("Load:", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                value.IndexOf("FPS:", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                value.IndexOf("Loading Timer:", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                AttachDynamicStatusTracker(text);
+                found = true;
+            }
+        }
+        foreach (UnityEngine.UI.Text text in Resources.FindObjectsOfTypeAll<UnityEngine.UI.Text>())
+        {
+            string value = text == null ? string.Empty : text.text ?? string.Empty;
+            if (value.IndexOf("Load:", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                value.IndexOf("FPS:", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                value.IndexOf("Loading Timer:", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                AttachDynamicStatusTracker(text);
+                found = true;
+            }
+        }
+        if (found) DynamicStatusTrackerAttached = true;
+    }
+
+    private static void AttachDynamicStatusTracker(TMP_Text instance)
+    {
+        if (instance == null) return;
+        string value = instance.text ?? string.Empty;
+        string objectName = instance.gameObject == null ? string.Empty : instance.gameObject.name;
+        bool likelyStatus = objectName.IndexOf("load", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            objectName.IndexOf("fps", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            objectName.IndexOf("timer", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            objectName.IndexOf("status", StringComparison.OrdinalIgnoreCase) >= 0;
+        if (!likelyStatus && value.IndexOf("Load:", StringComparison.OrdinalIgnoreCase) < 0 &&
+            value.IndexOf("FPS:", StringComparison.OrdinalIgnoreCase) < 0 &&
+            value.IndexOf("Loading Timer:", StringComparison.OrdinalIgnoreCase) < 0) return;
+        if (instance.GetComponent<DynamicStatusTracker>() == null)
+            instance.gameObject.AddComponent<DynamicStatusTracker>();
+    }
+
+    private static void AttachDynamicStatusTracker(UnityEngine.UI.Text instance)
+    {
+        if (instance == null) return;
+        string value = instance.text ?? string.Empty;
+        string objectName = instance.gameObject == null ? string.Empty : instance.gameObject.name;
+        bool likelyStatus = objectName.IndexOf("load", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            objectName.IndexOf("fps", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            objectName.IndexOf("timer", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            objectName.IndexOf("status", StringComparison.OrdinalIgnoreCase) >= 0;
+        if (!likelyStatus && value.IndexOf("Load:", StringComparison.OrdinalIgnoreCase) < 0 &&
+            value.IndexOf("FPS:", StringComparison.OrdinalIgnoreCase) < 0 &&
+            value.IndexOf("Loading Timer:", StringComparison.OrdinalIgnoreCase) < 0) return;
+        if (instance.GetComponent<DynamicLegacyStatusTracker>() == null)
+            instance.gameObject.AddComponent<DynamicLegacyStatusTracker>();
+    }
+
     private static void OnTextMeshProEnable(TextMeshPro __instance)
     {
+        AttachDynamicStatusTracker(__instance);
         TranslateCurrentTMPText(__instance);
         if (cachedTMPFont == null) return;
         if (__instance.font == cachedTMPFont) return;
@@ -731,8 +961,6 @@ public class WorldTMPFontPatchPlugin : BaseUnityPlugin
     }
 
     // ========== TMP font fallback (canvas UI, catches I18NFont4UnityGame timing gap) ==========
-    [HarmonyPostfix]
-    [HarmonyPatch(typeof(TextMeshProUGUI), "InternalUpdate")]
     private static void OnTextMeshProUGUIInternalUpdate(TextMeshProUGUI __instance)
     {
         TranslateCurrentTMPText(__instance);
@@ -744,10 +972,9 @@ public class WorldTMPFontPatchPlugin : BaseUnityPlugin
     }
 
     // ========== ChatLog overlay (child of TMP, pixelation accepted) ==========
-    [HarmonyPostfix]
-    [HarmonyPatch(typeof(TextMeshProUGUI), "OnEnable")]
     private static void OnChatLogOverlay(TextMeshProUGUI __instance)
     {
+        AttachDynamicStatusTracker(__instance);
         if (cachedLegacyFont == null) return;
         if (!NeedsChineseOverlay(__instance)) return;
 
@@ -859,8 +1086,8 @@ public class WorldTMPFontPatchPlugin : BaseUnityPlugin
     }
 
     // ========== LAYER: set_text display interception ==========
-    [HarmonyPostfix]
-    [HarmonyPatch(typeof(TMP_Text), "set_text")]
+    // Disabled in release build. Global setter hooks run for thousands of text updates per frame.
+
     private static void OnTMPTextSetText(TMP_Text __instance, string value)
     {
         if (cachedLegacyFont == null) return;

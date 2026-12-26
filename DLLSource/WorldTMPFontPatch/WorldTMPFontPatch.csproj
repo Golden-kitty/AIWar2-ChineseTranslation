@@ -9,7 +9,9 @@
     <AssemblyName>WorldTMPFontPatch</AssemblyName>
     <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
-    <LangVersion>13.0</LangVersion>
+    <!-- The release build uses the installed Roslyn compiler.  C# 13 is not
+         accepted by the SDK available on the build machine. -->
+    <LangVersion>latest</LangVersion>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
     <DebugSymbols>true</DebugSymbols>

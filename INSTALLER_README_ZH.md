@@ -5,7 +5,7 @@
 - 发布版本：`6.018.2`
 - 目标游戏版本：`6.018`（`6018_Translations`）
 - 覆盖范围：本体、The Spire Rises、Zenith Onslaught、The Neinzul Abyss、Forge Of Titans
-- Payload 文件：777 个，其中 XML 746 个、附加文件 31 个
+- Payload 文件：776 个，其中 XML 745 个、附加文件 31 个
 - XML 解析自检：0 失败
 - 安装器：`AIWar2_ChineseTranslation_Installer.exe`
 - 模组清单：`installer/ModTranslationAllowlist.json`，当前包含 66 个有译文文件的 `XMLMods` 模组
@@ -63,3 +63,10 @@ dist\installer\AIWar2_ChineseTranslation_Installer.exe --self-test $env:AIW2_GAM
 - 运行时已覆盖主菜单、设置、战役、DLC 说明和场景详情中的主要硬编码面板文本。静态未命中报告仍会列出未进入当前运行场景的文本，需要继续定位 DLL、AssetBundle 或新的 XML 入口。
 - `audit/terminology_glossary_6018.md` 记录了 DLC 之间的术语漂移。当前高优先级统一建议为 `Spire=尖塔`、`Fallen Spire=堕落尖塔`、`Zenith=天顶`、`Neinzul=奈因祖尔`、`Forge=熔炉`、`Scourge=天灾`、`Science=科研点数`、`Hacking Points=入侵点数`。报告区分了已确认的译文变体和需要人工审校的长句，不会把静态候选误报成已修复。
 - 当前机器没有 `appworkshop_573410.acf`，Workshop 内容目录数量为 0。因此本次实际安装验证的是 66/66 个已存在且命中清单的 `XMLMods` 模组，不能据此声称已经覆盖某个未下载的 Steam 订阅模组。
+
+## 状态栏刷新与性能
+
+- 底部状态栏由 ArcenUI wrapper 持续重写。低频扫描只能短暂替换文本，随后会被游戏写回英文，因此会出现标签闪回或中英混排。
+- WorldTMPFontPatch 现在只给这个 wrapper 的 ReferenceText 加轻量追踪器，固定标签使用 加载：{秒数}秒 帧率：{数字}，不再全局拦截 TMP/UI 文本 setter。
+- 当前工作树 DLL 冷启动定向截图 C:\\Users\\Administrator\\AppData\\Local\\Temp\\status_current_latest.png 显示 加载：10.9秒 帧率：319。本次运行日志没有 Harmony patch failed、Exception 或 Error。
+- 之前出现的约 144 FPS 还包含游戏设置页的帧率上限配置。当前未锁定运行的截图约为 319 FPS，性能证据必须和帧率设置一起解读。
