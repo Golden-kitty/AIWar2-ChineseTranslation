@@ -69,6 +69,36 @@ class BITMAPINFO(ctypes.Structure):
     _fields_ = [("bmiHeader", BITMAPINFOHEADER), ("bmiColors", wintypes.DWORD * 3)]
 
 
+class POINT(ctypes.Structure):
+    _fields_ = [("x", wintypes.LONG), ("y", wintypes.LONG)]
+
+
+class MOUSEINPUT(ctypes.Structure):
+    _fields_ = [("dx", wintypes.LONG), ("dy", wintypes.LONG), ("mouseData", wintypes.DWORD),
+                ("dwFlags", wintypes.DWORD), ("time", wintypes.DWORD), ("dwExtraInfo", wintypes.ULONG_PTR)]
+
+
+class KEYBDINPUT(ctypes.Structure):
+    _fields_ = [("wVk", wintypes.WORD), ("wScan", wintypes.WORD), ("dwFlags", wintypes.DWORD),
+                ("time", wintypes.DWORD), ("dwExtraInfo", wintypes.ULONG_PTR)]
+
+
+class INPUT_UNION(ctypes.Union):
+    _fields_ = [("mi", MOUSEINPUT), ("ki", KEYBDINPUT)]
+
+
+class INPUT(ctypes.Structure):
+    _anonymous_ = ("u",)
+    _fields_ = [("type", wintypes.DWORD), ("u", INPUT_UNION)]
+
+
+MOUSEEVENTF_MOVE = 0x0001
+MOUSEEVENTF_LEFTDOWN = 0x0002
+MOUSEEVENTF_LEFTUP = 0x0004
+MOUSEEVENTF_WHEEL = 0x0800
+KEYEVENTF_KEYUP = 0x0002
+
+
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
 
@@ -217,6 +247,43 @@ def post_scroll(hwnd: int, x: int, y: int, clicks: int) -> None:
     user32.PostMessageW(hwnd, WM_MOUSEWHEEL, wparam, lparam)
 
 
+def sendinput_point(hwnd: int, x: int, y: int) -> tuple[int, int]:
+    point = POINT(x, y)
+    if not user32.ClientToScreen(hwnd, ctypes.byref(point)):
+        raise ctypes.WinError()
+    return int(point.x), int(point.y)
+
+
+def sendinput_mouse(hwnd: int, x: int, y: int, flags: int, data: int = 0) -> None:
+    sx, sy = sendinput_point(hwnd, x, y)
+    screen_w = user32.GetSystemMetrics(0)
+    screen_h = user32.GetSystemMetrics(1)
+    mx = int(sx * 65535 / max(1, screen_w - 1))
+    my = int(sy * 65535 / max(1, screen_h - 1))
+    item = INPUT(type=0, mi=MOUSEINPUT(mx, my, data, flags | MOUSEEVENTF_MOVE, 0, 0))
+    if user32.SendInput(1, ctypes.byref(item), ctypes.sizeof(INPUT)) != 1:
+        raise ctypes.WinError()
+
+
+def sendinput_click(hwnd: int, x: int, y: int) -> None:
+    user32.SetForegroundWindow(hwnd)
+    sendinput_mouse(hwnd, x, y, MOUSEEVENTF_LEFTDOWN)
+    sendinput_mouse(hwnd, x, y, MOUSEEVENTF_LEFTUP)
+
+
+def sendinput_scroll(hwnd: int, x: int, y: int, clicks: int) -> None:
+    user32.SetForegroundWindow(hwnd)
+    sendinput_mouse(hwnd, x, y, MOUSEEVENTF_WHEEL, int(clicks) * 120)
+
+
+def sendinput_key(hwnd: int, key: int) -> None:
+    user32.SetForegroundWindow(hwnd)
+    down = INPUT(type=1, ki=KEYBDINPUT(key, 0, 0, 0, 0))
+    up = INPUT(type=1, ki=KEYBDINPUT(key, 0, KEYEVENTF_KEYUP, 0, 0))
+    if user32.SendInput(2, (INPUT * 2)(down, up), ctypes.sizeof(INPUT)) != 2:
+        raise ctypes.WinError()
+
+
 def read_runtime_capture(path: Path) -> list[dict]:
     if not path.exists():
         return []
@@ -344,17 +411,27 @@ def run_capture(args: argparse.Namespace) -> int:
                 time.sleep(float(action.get("seconds", 1)))
             elif kind == "click":
                 x, y = client_point(hwnd, float(action["x"]), float(action["y"]))
-                post_click(hwnd, x, y)
+                if args.input_mode == "sendinput":
+                    sendinput_click(hwnd, x, y)
+                else:
+                    post_click(hwnd, x, y)
                 time.sleep(float(action.get("after", 0.8)))
                 result["client_point"] = [x, y]
             elif kind == "scroll":
                 x, y = client_point(hwnd, float(action.get("x", .5)), float(action.get("y", .5)))
-                post_scroll(hwnd, x, y, int(action.get("clicks", -5)))
+                clicks = int(action.get("clicks", -5))
+                if args.input_mode == "sendinput":
+                    sendinput_scroll(hwnd, x, y, clicks)
+                else:
+                    post_scroll(hwnd, x, y, clicks)
                 time.sleep(float(action.get("after", 0.8)))
                 result["client_point"] = [x, y]
             elif kind == "key":
                 key = int(action.get("vk", VK_ESCAPE))
-                post_key(hwnd, key)
+                if args.input_mode == "sendinput":
+                    sendinput_key(hwnd, key)
+                else:
+                    post_key(hwnd, key)
                 time.sleep(float(action.get("after", 0.5)))
             elif kind == "capture":
                 image = run_dir / f"{index:03d}_{step_id}.png"
