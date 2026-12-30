@@ -63,6 +63,7 @@ def patched_reference_translation(game_root: Path) -> Path | None:
         "??? Type": "未知类型",
         "??? MODE": "未知模式",
         "??? we had key {0}": "未知键 {0}",
+        "Incoming Shots: {1} (But Their Calculated Damage Is Zero??)": "来袭射击：{1}（但计算伤害为零）",
     }
     # 部分面板标题使用稳定的翻译键，但文本值随版本或上下文变化。
     # 按键覆盖，避免只替换一个英文显示值后漏掉同一面板的变体。
@@ -198,6 +199,7 @@ def postprocess_build(game_root: Path) -> None:
         "??? Type": "未知类型",
         "??? MODE": "未知模式",
         "??? we had key {0}": "未知键 {0}",
+        "Incoming Shots: {1} (But Their Calculated Damage Is Zero??)": "来袭射击：{1}（但计算伤害为零）",
     }
     for source in sorted(BUILD.rglob("*.xml")):
         text = source.read_text(encoding="utf-8", errors="replace")
