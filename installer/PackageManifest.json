@@ -2,7 +2,7 @@
   "packageVersion": "6.018.2",
   "gameVersion": "6018",
   "sourceRepository": "https://github.com/246947196/AIWar2-ChineseTranslation",
-  "sourceCommit": "32a3f77781d44e26562b94a24f8e96bd32933361",
+  "sourceCommit": "6382a4791fb058833663339bd56cf71b85287151",
   "generatedFrom": "local English AI War 2 installation",
   "modTranslationAllowlist": [
     "AIShieldGenerators",
@@ -2812,9 +2812,9 @@
     },
     {
       "path": "GameData/Configuration/Tips/CMP_Tips_GettingStarted.xml",
-      "originalSha256": "6a8ae186b182e13fcd6b7a1bc8107f66b835875d1612b8475f72ac05ae4b3385",
-      "patchedSha256": "6a8ae186b182e13fcd6b7a1bc8107f66b835875d1612b8475f72ac05ae4b3385",
-      "size": 21911,
+      "originalSha256": "a90e8091f79c15e2395d1f73d7f15d47e6de6e30b312e7b831df31d6436e5eb0",
+      "patchedSha256": "a90e8091f79c15e2395d1f73d7f15d47e6de6e30b312e7b831df31d6436e5eb0",
+      "size": 21518,
       "modId": ""
     },
     {
@@ -5437,16 +5437,16 @@
     },
     {
       "path": "BepInEx/plugins/ChineseTranslation/WorldTMPFontPatch.dll",
-      "originalSha256": "c9bf7b6c7cc27e8aecdf19a6cdf560ea3ebc8859dbec3b518b89705fddf5efd2",
-      "patchedSha256": "c98595a678d8964818dcb4688546042d01102fad6bc76c1929ac2ee0f8b26706",
-      "size": 71168,
+      "originalSha256": "c08c91f5222b04cc4b4c1809987a1e1d55a242a146417820354bf572895c20a5",
+      "patchedSha256": "c08c91f5222b04cc4b4c1809987a1e1d55a242a146417820354bf572895c20a5",
+      "size": 73216,
       "modId": ""
     },
     {
       "path": "BepInEx/plugins/ChineseTranslation/WorldTMPFontPatch.pdb",
-      "originalSha256": "28599d3daecd8c57201cf761546a36989c989edaed5daca519cbae5d0d74b0df",
-      "patchedSha256": "a2d4a7bf92754b0efc8b9262c49259bb98dea96e1f83de9ab49007259e64f216",
-      "size": 17656,
+      "originalSha256": "2a5b1cf40842202dde5147c892bcfe72fde1022254d9b47e5c5a2be1139bb796",
+      "patchedSha256": "2a5b1cf40842202dde5147c892bcfe72fde1022254d9b47e5c5a2be1139bb796",
+      "size": 79360,
       "modId": ""
     },
     {
