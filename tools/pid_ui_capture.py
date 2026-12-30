@@ -15,8 +15,8 @@ PrintWindow(PW_RENDERFULLCONTENT) 把窗口渲染到 PNG。可选的 tesseract O
         --out audit/nightly_flow
 
 交互默认使用 PostMessage 发送到目标 HWND，不主动切换前台窗口。若 Unity
-界面不接受后台消息，可以在夜间明确指定 --input-mode sendinput，此模式会
-把目标窗口置于前台后发送输入，适合专门的无人值守测试机。
+界面不接受后台消息，应改用 tools/runtime_automation/runtime_automation.py
+的 sendinput 模式。截图部分仍然固定使用 PID→HWND→PrintWindow。
 """
 
 from __future__ import annotations
