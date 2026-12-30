@@ -2,7 +2,7 @@
   "packageVersion": "6.018.2",
   "gameVersion": "6018",
   "sourceRepository": "https://github.com/246947196/AIWar2-ChineseTranslation",
-  "sourceCommit": "6382a4791fb058833663339bd56cf71b85287151",
+  "sourceCommit": "63645b24e70229e4f0010f1e1e4048e67ebaacf2",
   "generatedFrom": "local English AI War 2 installation",
   "modTranslationAllowlist": [
     "AIShieldGenerators",
@@ -2267,8 +2267,8 @@
     {
       "path": "GameData/Configuration/GameText/UnitTooltips.xml",
       "originalSha256": "795bf3eaee8cd8b00450b46cfb6483fb5109c7db0d9962119a567985a799842b",
-      "patchedSha256": "795bf3eaee8cd8b00450b46cfb6483fb5109c7db0d9962119a567985a799842b",
-      "size": 93093,
+      "patchedSha256": "32a79f889f7d7c88ec1dd3dd07f65c91fa704917cd8d832c5d1a055cfdf2d1fb",
+      "size": 93079,
       "modId": ""
     },
     {
