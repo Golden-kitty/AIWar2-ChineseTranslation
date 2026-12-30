@@ -456,6 +456,10 @@ public class WorldTMPFontPatchPlugin : BaseUnityPlugin
         ["Enter name..."] = "输入名称……",
         ["Very Low Load"] = "极低负载",
         ["Last Updated"] = "最后更新",
+        ["Remote-Access"] = "远程访问",
+        ["Permanently Watched"] = "永久监视",
+        ["Owner:"] = "所有者：",
+        ["None Known"] = "未知",
         ["Fracture Point"] = "断裂点",
         ["Heart of the Armada"] = "舰队之心",
         ["Scourge Reckoning"] = "天灾清算",
@@ -535,6 +539,30 @@ public class WorldTMPFontPatchPlugin : BaseUnityPlugin
         value = value.Replace("Player Type", "玩家类型", StringComparison.OrdinalIgnoreCase);
         value = value.Replace("Difficulty", "难度", StringComparison.OrdinalIgnoreCase);
         value = Regex.Replace(value, @"(?<![A-Za-z])Map(?=\s|$)", "地图", RegexOptions.IgnoreCase);
+        // 星球悬停提示由多个 GameText 片段在运行时拼接，不能依赖静态 XML
+        // 覆盖。统一处理单位数据面板中的固定标签，保留数值、颜色和专名。
+        if (value.StartsWith("Planet ", StringComparison.OrdinalIgnoreCase))
+            value = "行星 " + value["Planet ".Length..];
+        value = Regex.Replace(value, @"Owner:\s*", "所有者：", RegexOptions.IgnoreCase);
+        value = value.Replace("Permanently Watched", "永久监视", StringComparison.OrdinalIgnoreCase);
+        value = Regex.Replace(value, @"Capturing cost:\s*", "占领成本：", RegexOptions.IgnoreCase);
+        value = Regex.Replace(value, @"Enemy Guard Strength:\s*", "敌方守备强度：", RegexOptions.IgnoreCase);
+        value = Regex.Replace(value, @"Enemy Threat Strength:\s*", "敌方威胁强度：", RegexOptions.IgnoreCase);
+        value = Regex.Replace(value, @"Metal Harvesters:\s*(\d+)\s*/\s*(\d+)", "金属采集器：$1/$2", RegexOptions.IgnoreCase);
+        value = Regex.Replace(value, @"AI Reinforcement Spots:\s*(\d+)\s*/\s*(\d+)", "AI 增援点：$1/$2", RegexOptions.IgnoreCase);
+        value = Regex.Replace(value, @"AI Sentinels Alert Level:\s*", "AI 哨兵警戒等级：", RegexOptions.IgnoreCase);
+        value = Regex.Replace(value, @"AI Sentinels Last Reinforced:\s*([^<\r\n]+?)\s+ago", "AI 哨兵上次增援：$1前", RegexOptions.IgnoreCase);
+        value = Regex.Replace(value, @"AI Sentinels Last Reinforced:\s*", "AI 哨兵上次增援：", RegexOptions.IgnoreCase);
+        value = value.Replace("None Known", "未知", StringComparison.OrdinalIgnoreCase);
+        value = Regex.Replace(value, @"Major AI Structures Here:\s*", "此处大型 AI 结构：", RegexOptions.IgnoreCase);
+        value = Regex.Replace(value, @"Gravity Well Scale:\s*", "重力井规模：", RegexOptions.IgnoreCase);
+        value = Regex.Replace(value, @"\bHigh Readiness\b", "高度戒备状态", RegexOptions.IgnoreCase);
+        value = Regex.Replace(value, @"\bMedium Readiness\b", "中度戒备状态", RegexOptions.IgnoreCase);
+        value = Regex.Replace(value, @"\bLow Readiness\b", "低度戒备状态", RegexOptions.IgnoreCase);
+        value = Regex.Replace(value,
+            @"BRIEF TOOLTIP:\s*Hold Ctrl or Alt to see medium detail, or both to see full detail\.\s*Hold Shift to hide all tooltips\.",
+            "简要提示：按住 Ctrl 或 Alt 查看中等详细程度，同时按住两者查看完整详情。按住 Shift 隐藏所有提示。",
+            RegexOptions.IgnoreCase);
         value = Regex.Replace(value, @"Part of the\s+([^\.\r\n]+)\s+campaign\.", "属于“$1”战役。", RegexOptions.IgnoreCase);
         value = Regex.Replace(value, @"The finale of the\s+([^\.\r\n]+)\s+campaign\.", "“$1”战役的最终篇章。", RegexOptions.IgnoreCase);
         value = value.Replace("Playing on Humanity Ascendant is recommended.", "建议使用“人类崛起”难度。", StringComparison.OrdinalIgnoreCase);

@@ -202,11 +202,13 @@
 在“设置”中有一个“自动化”选项卡，你可以通过它自动化许多这类任务。" />
 
   <tip category="GettingStarted" name="InGameStats" display_name="理解游戏内单位数据" sort_priority="1300"
-        full_text="游戏中的单位有许多数据，如反照率、护甲等……
+         full_text="游戏中的单位有许多数据，例如反照率、护甲等……
 
-这些数据是描述单位的属性，它们本身并没有机械性的影响。例如，单位的速度并不直接受其引擎数据的影响。
+这些数据用于描述单位属性，本身不会直接产生任何游戏机制效果。例如，单位的速度不会直接受到其引擎数据的影响。
 
-一些武器系统确实会与这些数据产生交互。武器可能会对具有特定类型护甲的单位造成额外伤害（或者对某些类型护甲的单位造成较少伤害），但单位的护甲对游戏中的其他任何事物都没有机械性的影响。对于……（2244 个字符截断）" />
+部分武器系统会与这些数据交互。武器可能会对拥有特定护甲类型的单位造成额外伤害（或对某些护甲类型的单位造成较少伤害），但单位的护甲不会对游戏中的其他事物产生机械性影响。其他数据也是如此。
+
+详见 https://wiki.arcengames.com/index.php?title=AI_War_2:_Units_of_Measurement" />
 
   <tip category="GettingStarted" name="PlanetSidebar" display_name="使用行星侧边栏" sort_priority="1400"
         full_text="The Planet Sidebar has a number of ways it can display its data, and finding a style you prefer can make your gameplay experience much more comfortable. You can modify the display format with the Options menu at the very bottom of the planet sidebar.
