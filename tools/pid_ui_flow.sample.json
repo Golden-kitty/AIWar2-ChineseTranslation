@@ -1,0 +1,23 @@
+{
+  "name": "AI War 2 nightly UI flow sample",
+  "notes": "坐标以目标窗口客户区左上角为原点。每一步默认截图。请按实际分辨率和菜单状态复制、扩展步骤。",
+  "steps": [
+    {
+      "id": "main_menu",
+      "wait_ms": 1000,
+      "capture": true
+    },
+    {
+      "id": "single_player",
+      "click": { "x": 250, "y": 980, "button": "left" },
+      "wait_ms": 1500,
+      "capture": true
+    },
+    {
+      "id": "back_to_main",
+      "key": "ESC",
+      "wait_ms": 1000,
+      "capture": true
+    }
+  ]
+}
