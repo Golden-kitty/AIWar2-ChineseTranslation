@@ -8,21 +8,49 @@
     "resolve_window": "PID -> EnumWindows -> GetWindowThreadProcessId -> visible AIWar2 HWND",
     "capture": "PrintWindow(PW_RENDERFULLCONTENT)",
     "foreground_required": false,
-    "verify_before_capture": ["pid_exists", "hwnd_exists", "title_matches", "window_visible", "not_minimized", "rect_positive"],
-    "artifacts_per_step": ["png", "window.json", "click.json", "ocr.tsv", "state.json"],
-    "dedupe_key": ["normalized_text", "state_id", "screen_hash"],
+    "verify_before_capture": [
+      "pid_exists",
+      "hwnd_exists",
+      "title_matches",
+      "window_visible",
+      "not_minimized",
+      "rect_positive"
+    ],
+    "artifacts_per_step": [
+      "png",
+      "window.json",
+      "click.json",
+      "ocr.tsv",
+      "state.json"
+    ],
+    "dedupe_key": [
+      "normalized_text",
+      "state_id",
+      "screen_hash"
+    ],
     "failure_policy": "保存失败截图和窗口元数据，标记 NEEDS_REVIEW，不跳过步骤"
   },
   "interaction_policy": {
-    "click_target_order": ["ocr_text_anchor", "known_control_id", "normalized_coordinate", "last_resort_pixel_coordinate"],
+    "click_target_order": [
+      "ocr_text_anchor",
+      "known_control_id",
+      "normalized_coordinate",
+      "last_resort_pixel_coordinate"
+    ],
     "coordinate_space": "client_rect_normalized",
     "mouse_delivery": "PostMessage WM_MOUSEMOVE/WM_LBUTTONDOWN/WM_LBUTTONUP to target HWND",
     "keyboard_delivery": "PostMessage WM_KEYDOWN/WM_KEYUP to target HWND",
     "settle_ms": 350,
     "scroll_settle_ms": 600,
     "max_retries_per_action": 2,
-    "safe_return_keys": ["ESC"],
-    "stop_conditions": ["process_exit", "unrecoverable_window_mismatch", "save_dialog_without_known_target"]
+    "safe_return_keys": [
+      "ESC"
+    ],
+    "stop_conditions": [
+      "process_exit",
+      "unrecoverable_window_mismatch",
+      "save_dialog_without_known_target"
+    ]
   },
   "flows": [
     {
@@ -30,11 +58,77 @@
       "label": "主菜单",
       "entry": "process_start_or_escape_to_menu",
       "screens": [
-        {"id": "main", "anchors": ["单人游戏", "多人游戏", "设置", "控制", "更多", "退出游戏", "模组", "更新日志", "档案"], "actions": ["click_each_anchor_once", "capture_after_each_click"]},
-        {"id": "tutorial_panel", "anchors": ["教程", "单位百科", "玩法指南"], "actions": ["click_each_tab", "capture", "scroll_all_vertical_regions"]},
-        {"id": "profile", "anchors": ["档案", "Profile"], "actions": ["open", "capture", "scroll_all_lists", "escape"]},
-        {"id": "mods", "anchors": ["模组", "Mods"], "actions": ["open", "capture", "scroll_all_lists", "toggle_each_installed_translation_mod_without_saving", "escape"]},
-        {"id": "patch_notes", "anchors": ["更新日志", "Patch Notes"], "actions": ["open", "capture", "scroll_all_pages", "escape"]}
+        {
+          "id": "main",
+          "anchors": [
+            "单人游戏",
+            "多人游戏",
+            "设置",
+            "控制",
+            "更多",
+            "退出游戏",
+            "模组",
+            "更新日志",
+            "档案"
+          ],
+          "actions": [
+            "click_each_anchor_once",
+            "capture_after_each_click"
+          ]
+        },
+        {
+          "id": "tutorial_panel",
+          "anchors": [
+            "教程",
+            "单位百科",
+            "玩法指南"
+          ],
+          "actions": [
+            "click_each_tab",
+            "capture",
+            "scroll_all_vertical_regions"
+          ]
+        },
+        {
+          "id": "profile",
+          "anchors": [
+            "档案",
+            "Profile"
+          ],
+          "actions": [
+            "open",
+            "capture",
+            "scroll_all_lists",
+            "escape"
+          ]
+        },
+        {
+          "id": "mods",
+          "anchors": [
+            "模组",
+            "Mods"
+          ],
+          "actions": [
+            "open",
+            "capture",
+            "scroll_all_lists",
+            "toggle_each_installed_translation_mod_without_saving",
+            "escape"
+          ]
+        },
+        {
+          "id": "patch_notes",
+          "anchors": [
+            "更新日志",
+            "Patch Notes"
+          ],
+          "actions": [
+            "open",
+            "capture",
+            "scroll_all_pages",
+            "escape"
+          ]
+        }
       ]
     },
     {
@@ -42,21 +136,125 @@
       "label": "单人游戏",
       "entry": "main.single_player",
       "screens": [
-        {"id": "single_root", "anchors": ["继续上次存档", "加载游戏", "教程", "快速开始", "战役", "自定义开始", "单人游戏"], "actions": ["click_each_branch", "capture_after_each_click"]},
-        {"id": "quick_start", "anchors": ["单人新战役快速开始", "基础", "中等", "更难", "极难", "已归档"], "actions": ["click_each_category", "capture", "scroll_options_to_end", "capture_each_visible_option_tooltip"]},
-        {"id": "campaign_list", "anchors": ["战役", "Story Campaigns For Single-player", "Campaigns"], "actions": ["enumerate_all_rows", "capture_each_row", "open_each_campaign_if_start_is_safe", "escape_after_detail"]},
-        {"id": "custom_start", "anchors": ["自定义开始", "游戏设置", "阵营", "选项", "地图"], "actions": ["open", "capture", "enumerate_campaign_type", "enumerate_factions", "enumerate_settings", "scroll_each_list_to_end", "escape"]},
-        {"id": "load_game", "anchors": ["加载游戏", "存档", "删除", "排序", "大厅", "开始"], "actions": ["enumerate_campaign_rows", "enumerate_save_rows", "capture_each_page", "escape"]}
+        {
+          "id": "single_root",
+          "anchors": [
+            "继续上次存档",
+            "加载游戏",
+            "教程",
+            "快速开始",
+            "战役",
+            "自定义开始",
+            "单人游戏"
+          ],
+          "actions": [
+            "click_each_branch",
+            "capture_after_each_click"
+          ]
+        },
+        {
+          "id": "quick_start",
+          "anchors": [
+            "单人新战役快速开始",
+            "基础",
+            "中等",
+            "更难",
+            "极难",
+            "已归档"
+          ],
+          "actions": [
+            "click_each_category",
+            "capture",
+            "scroll_options_to_end",
+            "capture_each_visible_option_tooltip"
+          ]
+        },
+        {
+          "id": "campaign_list",
+          "anchors": [
+            "战役",
+            "Story Campaigns For Single-player",
+            "Campaigns"
+          ],
+          "actions": [
+            "enumerate_all_rows",
+            "capture_each_row",
+            "open_each_campaign_if_start_is_safe",
+            "escape_after_detail"
+          ]
+        },
+        {
+          "id": "custom_start",
+          "anchors": [
+            "自定义开始",
+            "游戏设置",
+            "阵营",
+            "选项",
+            "地图"
+          ],
+          "actions": [
+            "open",
+            "capture",
+            "enumerate_campaign_type",
+            "enumerate_factions",
+            "enumerate_settings",
+            "scroll_each_list_to_end",
+            "escape"
+          ]
+        },
+        {
+          "id": "load_game",
+          "anchors": [
+            "加载游戏",
+            "存档",
+            "删除",
+            "排序",
+            "大厅",
+            "开始"
+          ],
+          "actions": [
+            "enumerate_campaign_rows",
+            "enumerate_save_rows",
+            "capture_each_page",
+            "escape"
+          ]
+        }
       ]
     },
     {
       "id": "dlc_campaigns",
       "label": "DLC 与扩展内容",
       "entry": "single_player.campaign_list",
-      "dynamic_discovery": {"row_filter": "DLC tag or expansion marker", "required_count": 4, "record_fields": ["row_text", "tooltip_text", "dlc_tags", "source_screen"]},
+      "dynamic_discovery": {
+        "row_filter": "DLC tag or expansion marker",
+        "required_count": 4,
+        "record_fields": [
+          "row_text",
+          "tooltip_text",
+          "dlc_tags",
+          "source_screen"
+        ]
+      },
       "screens": [
-        {"id": "dlc_rows", "actions": ["capture_all_rows", "open_each_row_tooltip", "scroll_start_options_to_end", "capture_each_detail"]},
-        {"id": "dlc_custom_start", "actions": ["open_custom_start_for_each_dlc_when_available", "enumerate_faction_list", "enumerate_difficulty_list", "enumerate_campaign_name_list", "capture"]}
+        {
+          "id": "dlc_rows",
+          "actions": [
+            "capture_all_rows",
+            "open_each_row_tooltip",
+            "scroll_start_options_to_end",
+            "capture_each_detail"
+          ]
+        },
+        {
+          "id": "dlc_custom_start",
+          "actions": [
+            "open_custom_start_for_each_dlc_when_available",
+            "enumerate_faction_list",
+            "enumerate_difficulty_list",
+            "enumerate_campaign_name_list",
+            "capture"
+          ]
+        }
       ]
     },
     {
@@ -64,8 +262,30 @@
       "label": "多人游戏",
       "entry": "main.multiplayer",
       "screens": [
-        {"id": "multiplayer_root", "anchors": ["创建游戏", "加入游戏", "大厅", "返回"], "actions": ["capture", "open_create_if_local_safe", "escape", "open_join_if_local_safe", "escape"]},
-        {"id": "lobby", "actions": ["capture_empty_state", "enumerate_visible_labels", "escape"]}
+        {
+          "id": "multiplayer_root",
+          "anchors": [
+            "创建游戏",
+            "加入游戏",
+            "大厅",
+            "返回"
+          ],
+          "actions": [
+            "capture",
+            "open_create_if_local_safe",
+            "escape",
+            "open_join_if_local_safe",
+            "escape"
+          ]
+        },
+        {
+          "id": "lobby",
+          "actions": [
+            "capture_empty_state",
+            "enumerate_visible_labels",
+            "escape"
+          ]
+        }
       ]
     },
     {
@@ -73,8 +293,42 @@
       "label": "设置与控制",
       "entry": "main.settings_or_controls",
       "screens": [
-        {"id": "settings", "anchors": ["设置", "图像", "声音", "游戏", "语言", "显示", "帧率"], "actions": ["click_each_tab", "enumerate_all_controls", "capture_each_control_tooltip", "scroll_each_panel_to_end", "restore_original_values", "escape"]},
-        {"id": "controls", "anchors": ["控制", "键位", "镜头", "快捷键"], "actions": ["click_each_tab", "enumerate_bindings", "capture", "scroll_to_end", "escape"]}
+        {
+          "id": "settings",
+          "anchors": [
+            "设置",
+            "图像",
+            "声音",
+            "游戏",
+            "语言",
+            "显示",
+            "帧率"
+          ],
+          "actions": [
+            "click_each_tab",
+            "enumerate_all_controls",
+            "capture_each_control_tooltip",
+            "scroll_each_panel_to_end",
+            "restore_original_values",
+            "escape"
+          ]
+        },
+        {
+          "id": "controls",
+          "anchors": [
+            "控制",
+            "键位",
+            "镜头",
+            "快捷键"
+          ],
+          "actions": [
+            "click_each_tab",
+            "enumerate_bindings",
+            "capture",
+            "scroll_to_end",
+            "escape"
+          ]
+        }
       ]
     },
     {
@@ -82,27 +336,118 @@
       "label": "游戏内 HUD 与实时文本",
       "entry": "single_player.quick_start.safe_scenario",
       "screens": [
-        {"id": "galaxy_map", "actions": ["capture_initial", "hover_each_visible_planet", "hover_each_visible_fleet", "click_each_safe_panel_icon", "capture_tooltip", "scroll_objectives_panel", "capture"], "text_sources": ["HUD", "objective_panel", "planet_tooltip", "fleet_tooltip", "notification_stack"]},
-        {"id": "intel_reports", "actions": ["open_intel_reports", "capture", "click_each_objective", "capture_tooltip", "scroll_all_sections"]},
-        {"id": "factions", "actions": ["open_factions", "enumerate_rows", "hover_rows", "capture_tooltips", "scroll_to_end"]},
-        {"id": "options_in_game", "actions": ["open_options", "click_each_tab", "capture", "restore_original_values", "escape"]},
-        {"id": "pause_and_save", "actions": ["pause", "capture_pause_panel", "open_save", "capture_save_dialog", "escape_without_write"]}
+        {
+          "id": "galaxy_map",
+          "actions": [
+            "capture_initial",
+            "hover_each_visible_planet",
+            "hover_each_visible_fleet",
+            "click_each_safe_panel_icon",
+            "capture_tooltip",
+            "scroll_objectives_panel",
+            "capture"
+          ],
+          "text_sources": [
+            "HUD",
+            "objective_panel",
+            "planet_tooltip",
+            "fleet_tooltip",
+            "notification_stack"
+          ]
+        },
+        {
+          "id": "intel_reports",
+          "actions": [
+            "open_intel_reports",
+            "capture",
+            "click_each_objective",
+            "capture_tooltip",
+            "scroll_all_sections"
+          ]
+        },
+        {
+          "id": "factions",
+          "actions": [
+            "open_factions",
+            "enumerate_rows",
+            "hover_rows",
+            "capture_tooltips",
+            "scroll_to_end"
+          ]
+        },
+        {
+          "id": "options_in_game",
+          "actions": [
+            "open_options",
+            "click_each_tab",
+            "capture",
+            "restore_original_values",
+            "escape"
+          ]
+        },
+        {
+          "id": "pause_and_save",
+          "actions": [
+            "pause",
+            "capture_pause_panel",
+            "open_save",
+            "capture_save_dialog",
+            "escape_without_write"
+          ]
+        }
       ]
     },
     {
       "id": "scroll_and_pagination_sweep",
       "label": "所有可滚动和分页区域",
       "entry": "any_screen",
-      "generic_algorithm": ["detect_scrollbar_or_scrollable_region", "capture_top", "send_wheel_down_until_no_change_or_200_pages", "capture_after_each_change", "send_wheel_up_to_top", "record_page_hashes"],
+      "generic_algorithm": [
+        "detect_scrollbar_or_scrollable_region",
+        "capture_top",
+        "send_wheel_down_until_no_change_or_200_pages",
+        "capture_after_each_change",
+        "send_wheel_up_to_top",
+        "record_page_hashes"
+      ],
       "dedupe": "screen_hash + normalized OCR text",
-      "required_output": ["page_count", "first_page_hash", "last_page_hash", "unreachable_regions"]
+      "required_output": [
+        "page_count",
+        "first_page_hash",
+        "last_page_hash",
+        "unreachable_regions"
+      ]
     }
   ],
   "worker_handoff": {
-    "raw_table": "audit/runtime_text_capture.tsv",
-    "screenshot_root": "audit/runtime_screens/",
-    "row_schema": ["run_id", "timestamp_utc", "pid", "hwnd", "flow_id", "screen_id", "action_id", "state_hash", "image_path", "ocr_text", "pure_english", "mixed_text", "placeholder_hits", "confidence", "status", "notes"],
-    "status_values": ["CANDIDATE", "NEEDS_REVIEW", "TRANSLATED", "VERIFIED", "KNOWN_PROPER_NOUN", "KNOWN_TEXTURE_TEXT", "BLOCKED"],
+    "raw_table": "audit/nightly_runtime_text.tsv",
+    "screenshot_root": "audit/nightly_capture/",
+    "row_schema": [
+      "run_id",
+      "timestamp_utc",
+      "pid",
+      "hwnd",
+      "flow_id",
+      "screen_id",
+      "action_id",
+      "state_hash",
+      "image_path",
+      "ocr_text",
+      "pure_english",
+      "mixed_text",
+      "placeholder_hits",
+      "confidence",
+      "status",
+      "notes"
+    ],
+    "status_values": [
+      "CANDIDATE",
+      "NEEDS_REVIEW",
+      "TRANSLATED",
+      "VERIFIED",
+      "KNOWN_PROPER_NOUN",
+      "KNOWN_TEXTURE_TEXT",
+      "BLOCKED"
+    ],
     "review_contract": "后续 worker 只修改翻译源或规则文件，不修改原始截图、窗口元数据和运行日志",
     "iteration_trigger": "每轮修复后重新运行所有 flow，使用新增/消失/变化文本差异生成下一轮候选"
   }
