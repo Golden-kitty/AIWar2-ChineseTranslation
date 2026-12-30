@@ -121,6 +121,7 @@ WM_LBUTTONUP = 0x0202
 WM_RBUTTONDOWN = 0x0204
 WM_RBUTTONUP = 0x0205
 WM_MOUSEMOVE = 0x0200
+WM_MOUSEWHEEL = 0x020A
 MK_LBUTTON = 0x0001
 MK_RBUTTON = 0x0002
 PW_RENDERFULLCONTENT = 0x00000002
@@ -324,6 +325,18 @@ def normalize_text(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip().lower()
 
 
+def locate_ocr_anchor(rows: List[Dict[str, Any]], target: str) -> Optional[Dict[str, Any]]:
+    wanted = normalize_text(target)
+    for row in rows:
+        if normalize_text(str(row.get("text", ""))) == wanted:
+            return row
+    for row in rows:
+        value = normalize_text(str(row.get("text", "")))
+        if wanted and wanted in value:
+            return row
+    return None
+
+
 def tesseract_ocr(image: Path, mode: str, lang: str, psm: int) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
     if mode == "none":
         return {"status": "disabled", "text": "", "engine": ""}, []
@@ -368,6 +381,13 @@ def post_message_click(hwnd: int, x: int, y: int, button: str = "left") -> bool:
     ok1 = USER32.PostMessageW(HWND(hwnd), down, mask, lparam)
     ok2 = USER32.PostMessageW(HWND(hwnd), up, 0, lparam)
     return bool(ok1 and ok2)
+
+
+def post_message_scroll(hwnd: int, x: int, y: int, delta: int) -> bool:
+    lparam = ((int(y) & 0xFFFF) << 16) | (int(x) & 0xFFFF)
+    wparam = (int(delta) & 0xFFFF) << 16
+    USER32.PostMessageW(HWND(hwnd), WM_MOUSEMOVE, 0, lparam)
+    return bool(USER32.PostMessageW(HWND(hwnd), WM_MOUSEWHEEL, wparam, lparam))
 
 
 KEYS = {"ESC": 0x1B, "ENTER": 0x0D, "RETURN": 0x0D, "SPACE": 0x20,
@@ -423,10 +443,37 @@ def run_capture(args: argparse.Namespace, steps: Optional[Iterable[Dict[str, Any
                          "postmessage_ok": success}
                 with (out / "events.jsonl").open("a", encoding="utf-8") as ef:
                     ef.write(json.dumps(event, ensure_ascii=False) + "\n")
+            if step.get("click_text"):
+                wanted = str(step["click_text"])
+                pre_image = out / "screenshots" / f"pre_{step.get('id', 'step')}.png"
+                pre_ok, _ = capture_printwindow(int(target["hwnd"]), pre_image)
+                pre_ocr, pre_rows = tesseract_ocr(pre_image, "tesseract", args.lang, args.psm)
+                anchor = locate_ocr_anchor(pre_rows, wanted)
+                if not anchor:
+                    raise RuntimeError(f"OCR 未找到点击锚点 {wanted!r}, status={pre_ocr.get('status')}")
+                ax = int(anchor.get("left", 0)) + int(anchor.get("width", 0)) // 2
+                ay = int(anchor.get("top", 0)) + int(anchor.get("height", 0)) // 2
+                success = post_message_click(int(target["hwnd"]), ax, ay, str(step.get("button", "left")))
+                event = {"at_utc": utc_now(), "type": "click_text", "step_id": step.get("id"),
+                         "target": wanted, "x": ax, "y": ay, "anchor": anchor,
+                         "pre_capture": str(pre_image.relative_to(out)), "printwindow_ok": pre_ok,
+                         "ocr_status": pre_ocr.get("status"), "postmessage_ok": success}
+                with (out / "events.jsonl").open("a", encoding="utf-8") as ef:
+                    ef.write(json.dumps(event, ensure_ascii=False) + "\n")
             if step.get("key"):
                 success = post_message_key(int(target["hwnd"]), str(step["key"]))
                 event = {"at_utc": utc_now(), "type": "key", "step_id": step.get("id"),
                          "key": step["key"], "postmessage_ok": success}
+                with (out / "events.jsonl").open("a", encoding="utf-8") as ef:
+                    ef.write(json.dumps(event, ensure_ascii=False) + "\n")
+            if step.get("scroll"):
+                scroll = step["scroll"]
+                x = int(scroll.get("x", target["width"] // 2))
+                y = int(scroll.get("y", target["height"] // 2))
+                delta = int(scroll.get("delta", -720))
+                success = post_message_scroll(int(target["hwnd"]), x, y, delta)
+                event = {"at_utc": utc_now(), "type": "scroll", "step_id": step.get("id"),
+                         "x": x, "y": y, "delta": delta, "postmessage_ok": success}
                 with (out / "events.jsonl").open("a", encoding="utf-8") as ef:
                     ef.write(json.dumps(event, ensure_ascii=False) + "\n")
             if not step.get("capture", True):
