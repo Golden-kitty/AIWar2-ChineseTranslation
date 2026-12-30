@@ -1,0 +1,23 @@
+{
+  "name": "aiwar2_ui_coverage_seed",
+  "version": 1,
+  "notes": "坐标使用客户区比例。每个动作默认截图，所有候选仍需 worker 审核。",
+  "actions": [
+    {"id": "main_menu", "type": "capture"},
+    {"id": "single_player", "type": "click", "x": 0.13, "y": 0.92, "after": 1.0},
+    {"id": "single_player_scroll_1", "type": "scroll", "x": 0.35, "y": 0.50, "clicks": -6, "after": 0.8},
+    {"id": "single_player_scroll_2", "type": "scroll", "x": 0.35, "y": 0.50, "clicks": -6, "after": 0.8},
+    {"id": "back_from_single_player", "type": "key", "vk": 27, "after": 0.8},
+    {"id": "settings", "type": "click", "x": 0.46, "y": 0.92, "after": 1.0},
+    {"id": "settings_scroll_1", "type": "scroll", "x": 0.75, "y": 0.50, "clicks": -6, "after": 0.8},
+    {"id": "settings_scroll_2", "type": "scroll", "x": 0.75, "y": 0.50, "clicks": -6, "after": 0.8},
+    {"id": "back_from_settings", "type": "key", "vk": 27, "after": 0.8},
+    {"id": "controls", "type": "click", "x": 0.58, "y": 0.92, "after": 1.0},
+    {"id": "controls_scroll_1", "type": "scroll", "x": 0.50, "y": 0.50, "clicks": -8, "after": 0.8},
+    {"id": "controls_scroll_2", "type": "scroll", "x": 0.50, "y": 0.50, "clicks": -8, "after": 0.8},
+    {"id": "back_from_controls", "type": "key", "vk": 27, "after": 0.8},
+    {"id": "more", "type": "click", "x": 0.75, "y": 0.92, "after": 1.0},
+    {"id": "more_scroll_1", "type": "scroll", "x": 0.50, "y": 0.50, "clicks": -8, "after": 0.8},
+    {"id": "back_from_more", "type": "key", "vk": 27, "after": 0.8}
+  ]
+}
