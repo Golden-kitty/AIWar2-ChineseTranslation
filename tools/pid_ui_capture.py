@@ -446,6 +446,24 @@ def run_capture(args: argparse.Namespace, steps: Optional[Iterable[Dict[str, Any
                       "ocr": ocr_info}
             meta.write(json.dumps(record, ensure_ascii=False) + "\n")
             meta.flush()
+            # 兼容 aggregate_runtime_text.py 的逐图 sidecar 合同。保留完整
+            # frames.jsonl 的同时，让后续 worker 可以只扫描 screenshots/。
+            sidecar = image_path.with_suffix(image_path.suffix + ".json")
+            sidecar.write_text(json.dumps({
+                "capture_id": image_path.stem,
+                "image": str(image_path),
+                "pid": pid,
+                "hwnd": target["hwnd"],
+                "window_title": target["title"],
+                "state": step.get("id", "capture"),
+                "state_id": f"{out.name}:{step.get('id', 'capture')}",
+                "action_path": step.get("id", "capture"),
+                "timestamp": record["captured_at_utc"],
+                "ocr_engine": ocr_info.get("engine", "none"),
+                "ocr_status": ocr_info.get("status", "NOT_RUN"),
+                "printwindow_ok": ok,
+                "sha256": record["sha256"],
+            }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             for row in rows:
                 row_out = {"frame_id": frame_id, "step_id": step.get("id", "capture"),
                            "image": str(image_path.relative_to(out)), **row}
